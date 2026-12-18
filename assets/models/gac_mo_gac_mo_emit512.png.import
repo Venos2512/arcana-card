@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://lr7gcfwnlvrh"
-path="res://.godot/imported/gac_mo_gac_mo_emit512.png-2510c735078933e48df48368d0fcdace.ctex"
+path.s3tc="res://.godot/imported/gac_mo_gac_mo_emit512.png-2510c735078933e48df48368d0fcdace.s3tc.ctex"
+path.etc2="res://.godot/imported/gac_mo_gac_mo_emit512.png-2510c735078933e48df48368d0fcdace.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "25ef77284901d6a1328a8d30aa500d96"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/gac_mo_gac_mo_emit512.png"
-dest_files=["res://.godot/imported/gac_mo_gac_mo_emit512.png-2510c735078933e48df48368d0fcdace.ctex"]
+dest_files=["res://.godot/imported/gac_mo_gac_mo_emit512.png-2510c735078933e48df48368d0fcdace.s3tc.ctex", "res://.godot/imported/gac_mo_gac_mo_emit512.png-2510c735078933e48df48368d0fcdace.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

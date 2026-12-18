@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://vynjwpjv0bwk"
-path="res://.godot/imported/chuot_chuot_alb1024.png-62f41a11bf6dd638dc6352bccda0aa98.ctex"
+path.s3tc="res://.godot/imported/chuot_chuot_alb1024.png-62f41a11bf6dd638dc6352bccda0aa98.s3tc.ctex"
+path.etc2="res://.godot/imported/chuot_chuot_alb1024.png-62f41a11bf6dd638dc6352bccda0aa98.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e68154260424b52394406a1e0b3ac0a3"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/chuot_chuot_alb1024.png"
-dest_files=["res://.godot/imported/chuot_chuot_alb1024.png-62f41a11bf6dd638dc6352bccda0aa98.ctex"]
+dest_files=["res://.godot/imported/chuot_chuot_alb1024.png-62f41a11bf6dd638dc6352bccda0aa98.s3tc.ctex", "res://.godot/imported/chuot_chuot_alb1024.png-62f41a11bf6dd638dc6352bccda0aa98.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

@@ -33,14 +33,17 @@ const C_DIM := Color(0.35, 0.35, 0.38)
 
 signal modal_done
 
-const HELP := "[b]Sân 4×5[/b]\n• Hiến tế phải đứng ở ô triệu hồi hoặc kề nó (trên/dưới/trái/phải). Chỉ triệu hồi vào 2 hàng của bạn.\n• Mỗi làn chỉ quân ĐỨNG ĐẦU đánh; nó trúng kẻ địch gần nhất phía trước. Bay: đánh từ hàng nào cũng được. Xuyên: trúng thêm kẻ ngay sau.\n• Làn trống: chỉ quân ở HÀNG GIỮA (hoặc Bay) mới đánh tới Triệu Hồi Sư. Địch cũng vậy.\n• Địch vào ở hậu trận, mỗi lượt tiến 1 hàng tới hàng giữa.\n• Di chuyển 1 lần/lượt sang ô kề trống (hàng giữa và 2 hàng của bạn); thẻ vừa triệu hồi chưa đi được.\n• [color=#f77]Vết Máu[/color]: ô có vật hiến tế để lại Vết Máu. Sinh vật của bạn vào ô đó (triệu hồi hoặc di chuyển) hút nó: +1 ♥ vĩnh viễn.\n• [color=#9cf]Yểm Trợ[/color]: có đồng minh đứng ngay phía sau cùng làn thì đòn đánh +1 (⚔ 2+1). Địch cũng vậy.\n• Địch vào 2 quân mỗi 3 lượt.\n\n[b]Cách chơi (prototype)[/b]\n• Nhấp thẻ → nhấp đủ N sinh vật của bạn để hiến tế → nhấp ô viền xanh.\n• Sinh vật vừa triệu hồi hiến tế được ngay.\n• Nhấp sinh vật của bạn → ô kề trống: di chuyển (1 lần/lượt).\n• Space: kết thúc lượt · Esc/chuột phải: huỷ.\n• Rê chuột lên khối để xem luật đầy đủ.\n• Dòng '→' trong khối = dự báo đòn đánh khi kết thúc lượt.\n[color=#888]Số liệu: core/defs.gd · Luật: core/battle.gd[/color]"
+const HELP := "[b]Sân 4×5[/b]\n• Hiến tế phải đứng ở ô triệu hồi hoặc kề nó (trên/dưới/trái/phải). Chỉ triệu hồi vào 2 hàng của bạn.\n• Mỗi làn chỉ quân ĐỨNG ĐẦU đánh; nó trúng kẻ địch gần nhất phía trước, [b]tầm tối đa 2 hàng[/b]. Bay: đánh từ hàng nào cũng được. Xuyên: trúng thêm kẻ ngay sau.\n• Làn trống: quân ở HÀNG GIỮA đánh Triệu Hồi Sư đủ sát thương; Bay ở hàng khác chỉ gây 1. Địch cũng vậy.\n• Địch vào ở hậu trận, mỗi lượt tiến 1 hàng tới hàng giữa.\n• Di chuyển 1 lần/lượt sang ô kề trống (hàng giữa và 2 hàng của bạn); thẻ vừa triệu hồi chưa đi được.\n• [color=#f77]Vết Máu[/color]: ô có vật hiến tế để lại Vết Máu. Sinh vật của bạn vào ô đó (triệu hồi hoặc di chuyển) hút nó: +1 ♥ vĩnh viễn.\n• [color=#9cf]Yểm Trợ[/color]: có đồng minh đứng ngay phía sau cùng làn thì đòn đánh +1 (⚔ 2+1). Địch cũng vậy.\n• Địch vào 2 quân mỗi 3 lượt.\n• [color=#fc6]Ô nghi lễ[/color]: Nến (kề bên +1 công, cả hai phe; bước lên thì tắt) · Bàn Thờ (hiến tế trên ô cho 2 máu) · Đất Thánh (địch không vào) · Cột Đá (không ai đứng, chặn mọi đòn).\n• [color=#d8f]Huyết Giá[/color] (huy hiệu tím ♥N): thẻ trả bằng máu Triệu Hồi Sư thay vì hiến tế.\n• [color=#8df]Rút bài[/color]: đầu trận 4 thẻ; mỗi lượt chọn RÚT BÀI hoặc LẤY TÍN ĐỒ (bộ Tín Đồ chỉ có 8 thẻ mỗi trận) (nhấp một trong hai bộ bài cạnh tay bài).\n• [color=#f6a]Đột biến / tiến hoá[/color] giữ vĩnh viễn kèm khế ước: Giá Máu (+1 máu hiến tế), Giá Xác (-1/-1), Giá Nghi Lễ (đúng điều kiện, thiếu thì +2). Đặc tính thừa hưởng chỉ giữ nếu sinh vật sống tới cuối trận.\n• [color=#9f9]Thẻ phép[/color]: nhấp thẻ → chọn mục tiêu → (nếu có giá) chọn vật hiến tế kề mục tiêu đầu.\n\n[b]Cách chơi (prototype)[/b]\n• Nhấp thẻ → nhấp đủ N sinh vật của bạn để hiến tế → nhấp ô viền xanh.\n• Sinh vật vừa triệu hồi hiến tế được ngay.\n• Nhấp sinh vật của bạn → ô kề trống: di chuyển (1 lần/lượt).\n• Space: kết thúc lượt · Esc/chuột phải: huỷ.\n• Rê chuột lên khối để xem luật đầy đủ.\n• Dòng '→' trong khối = dự báo đòn đánh khi kết thúc lượt.\n[color=#888]Số liệu: core/defs.gd · Luật: core/battle.gd[/color]"
 
 var run: RunState
 var battle: Battle
 var seed_value := 1
-var state := "idle"            # idle | card | move
+var state := "idle"            # idle | card | move | spell
 var sel_cid := -1
 var sacs: Array = []
+var targets: Array = []        # mục tiêu thẻ phép đã chọn
+var deck_pile: Dictionary      # bộ bài chính: {root, front, layers, count, sub, col, kind}
+var tin_pile: Dictionary       # bộ Tín Đồ (vô hạn)
 var move_uid := -1
 var busy := false
 var selftest := false
@@ -104,6 +107,8 @@ func _anim_shots() -> void:
 
 ## Chụp màn hình rồi thoát (dùng để kiểm tra bố cục): -- --shot=đường_dẫn.png
 func _take_shot() -> void:
+	while battle == null:
+		await get_tree().process_frame
 	# chọn thẻ đầu tiên chơi được để ảnh có trạng thái chọn
 	for c in battle.hand:
 		if battle.can_play_card(c["cid"])["ok"] and battle.card_cost(c) > 0:
@@ -118,11 +123,12 @@ func _new_run(s: int) -> void:
 	seed_value = s
 	run = RunState.new()
 	run.battle_script = Battle
-	run.start_run(seed_value, null)
+	# Vòng roguelike: 3 chặng, bản đồ nhánh, máu giữ qua trận (docs/DESIGN.md)
+	run.start_rogue(seed_value, null)
 	log_l.clear()
-	info_l.text = HELP
+	_set_info("", "[color=#999]Rê chuột lên thẻ, sinh vật hoặc ô để xem chi tiết.\nBấm [b]?[/b] để xem luật.[/color]")
 	_log("[color=#aaa]Ván mới · seed %d[/color]" % seed_value)
-	_start_battle()
+	_flow.call_deferred()
 
 func _start_battle() -> void:
 	battle = run.new_battle()
@@ -135,11 +141,257 @@ func _on_new_run_pressed() -> void:
 		_new_run(randi() % 90000 + 1)
 
 func _restart_battle() -> void:
-	if busy:
+	if busy or battle == null or run.phase != "battle":
 		return
-	run.phase = "battle"
-	_log("[color=#aaa]— Chơi lại trận %d —[/color]" % (run.battle_index + 1))
+	run.restore_pre_battle()
+	_log("[color=#aaa]— Chơi lại trận —[/color]")
 	_start_battle()
+
+# ------------------------------------------------------------------ vòng roguelike (bản đồ, Lửa Trại, Chợ Đêm, Sự Kiện)
+
+func _run_line() -> String:
+	return "Chặng %d/3 %s · Tầng %d/%d · ♥ %d/%d · Đồng %d · Bộ bài %d" % [mini(run.act + 1, 3), Defs.ACTS[mini(run.act, 2)]["name"],
+		run.floor_i + 1, run.floors_in_act(), run.hp_run, run.max_hp_run, run.coins, run.deck.size()]
+
+func _card_label(c: Dictionary) -> String:
+	var st := Defs.card_stats(c)
+	var s := Defs.cname(c["id"])
+	if Defs.is_spell(c["id"]):
+		return "%s (phép, giá %d)" % [s, st["cost"]]
+	s += " %d/%d" % [st["atk"], st["hp"]]
+	var extra: Array = []
+	for t in c["slots"]:
+		if t != "":
+			extra.append(Defs.tname(t))
+	for p in c.get("pacts", []):
+		extra.append(Defs.PACTS[p["kind"]]["name"])
+	if c.get("marked", false):
+		extra.append("Dấu")
+	if not extra.is_empty():
+		s += " [" + ", ".join(extra) + "]"
+	return s
+
+## Điều khiển các màn ngoài trận cho tới khi vào trận hoặc hết ván.
+func _flow() -> void:
+	busy = true
+	while true:
+		match run.phase:
+			"map":
+				var ch: Array = run.choices()
+				var opts: Array = []
+				for i in ch.size():
+					opts.append({"id": str(i), "label": Defs.NODE_NAMES[ch[i]]})
+				var a: String = await ask("Chặng %d · %s" % [run.act + 1, Defs.ACTS[run.act]["name"]], "", opts, "map", false, _map_view())
+				run.choose_node(int(a))
+			"battle":
+				busy = false
+				_start_battle()
+				return
+			"reward":
+				var ro: Array = []
+				for i in run.reward_cards.size():
+					var id: String = run.reward_cards[i]
+					ro.append({"id": str(i), "card": _virtual_card(id), "label": RARITY_NAME.get(Defs.rarity(id), "")})
+				ro.append({"id": "-1", "label": "Bỏ qua", "icon": "→", "col": Color(0.45, 0.45, 0.5)})
+				var body2 := "[color=#fc6]+%d Đồng Cổ[/color]" % run.last_coins
+				if run.note != "":
+					body2 += "   [color=#aaa]" + run.note + "[/color]"
+				var r: String = await ask("Thắng trận! Chọn một thẻ", body2, ro, "reward", false)
+				run.take_reward(int(r))
+			"engrave":
+				var eo: Array = _deck_options(func(c): return not Defs.is_spell(c["id"]) and not c.get("marked", false))
+				eo.append({"id": "-1", "label": "Bỏ qua", "icon": "→", "col": Color(0.45, 0.45, 0.5)})
+				var e: String = await ask("Khắc Dấu ✦ lên một sinh vật", "", eo, "engrave", false)
+				run.engrave(int(e))
+			"camp":
+				var has_pact := false
+				for c in run.deck:
+					if not c.get("pacts", []).is_empty():
+						has_pact = true
+				var co: Array = [
+					{"id": "heal", "label": "Nghỉ", "desc": "+%d ♥" % ceili(run.max_hp_run * Defs.CAMP_HEAL), "icon": "♥", "col": Color(0.9, 0.45, 0.3),
+						"disabled": run.hp_run >= run.max_hp_run},
+					{"id": "up", "label": "Rèn thẻ", "desc": "+1⚔ +1♥ một sinh vật", "icon": "+1", "col": Color(0.85, 0.7, 0.3)},
+					{"id": "pact", "label": "Gỡ khế ước", "desc": "thay cho nghỉ / rèn", "icon": "✦", "col": Color(0.8, 0.45, 0.8), "disabled": not has_pact},
+					{"id": "leave", "label": "Rời đi", "icon": "→", "col": Color(0.45, 0.45, 0.5)}]
+				var cp: String = await ask("Lửa Trại", "", co, "camp", false)
+				if cp == "heal":
+					run.camp_heal()
+				elif cp == "up":
+					var uo := _deck_options(func(c): return not Defs.is_spell(c["id"]))
+					var u2: String = await ask("Rèn thẻ +1/+1", "", uo, "pick", true)
+					if u2 != "__cancel":
+						run.camp_upgrade(int(u2))
+				elif cp == "pact":
+					var po2: Array = []
+					for c in run.deck:
+						var ps: Array = c.get("pacts", [])
+						for i in ps.size():
+							po2.append({"id": "%d:%d" % [c["cid"], i], "card": c, "label": "Gỡ " + Defs.PACTS[ps[i]["kind"]]["name"]})
+					var p2: String = await ask("Gỡ khế ước", "", po2, "pick", true)
+					if p2 != "__cancel":
+						var pp := p2.split(":")
+						run.camp_remove_pact(int(pp[0]), int(pp[1]))
+				else:
+					run.camp_leave()
+			"shop":
+				var so: Array = []
+				for i in run.stock.size():
+					var s: Dictionary = run.stock[i]
+					var can: bool = not s["sold"] and run.coins >= int(s["price"])
+					so.append({"id": "buy:%d" % i, "card": _virtual_card(s["id"]), "disabled": not can,
+						"label": "ĐÃ MUA" if s["sold"] else "%d Đồng · %s" % [s["price"], RARITY_NAME.get(Defs.rarity(s["id"]), "")]})
+				so.append({"id": "engrave", "label": "Khắc Dấu", "desc": "%d Đồng" % Defs.ENGRAVE_PRICE, "icon": "✦", "col": Color(0.85, 0.5, 0.7),
+					"disabled": run.coins < Defs.ENGRAVE_PRICE})
+				so.append({"id": "remove", "label": "Xoá thẻ", "desc": "%d Đồng" % run.remove_price(), "icon": "×", "col": Color(0.7, 0.35, 0.3),
+					"disabled": run.coins < run.remove_price() or run.deck.size() <= 4})
+				so.append({"id": "leave", "label": "Rời Chợ", "icon": "→", "col": Color(0.45, 0.45, 0.5)})
+				var sp: String = await ask("Chợ Đêm", "", so, "shop", false)
+				if sp.begins_with("buy:"):
+					run.shop_buy(int(sp.substr(4)))
+				elif sp == "engrave" or sp == "remove":
+					var po := _deck_options(func(c): return sp == "remove" or (not Defs.is_spell(c["id"]) and not c.get("marked", false)))
+					var pk: String = await ask("Khắc Dấu ✦" if sp == "engrave" else "Xoá thẻ ×", "", po, "pick", true)
+					if pk != "__cancel":
+						if sp == "engrave":
+							run.shop_engrave(int(pk))
+						else:
+							run.shop_remove(int(pk))
+				else:
+					run.shop_leave()
+			"event":
+				var ev: Dictionary = Defs.EVENTS[run.event_id]
+				var eo2: Array = []
+				for o in ev["options"]:
+					var parts: PackedStringArray = String(o["label"]).split(":", true, 1)
+					eo2.append({"id": o["id"], "label": parts[0], "desc": parts[1].strip_edges() if parts.size() > 1 else "",
+						"icon": EVENT_ICON.get(o["id"], "?"), "col": Color(0.35, 0.65, 0.7) if o["id"] != "leave" else Color(0.45, 0.45, 0.5)})
+				var x: String = await ask(ev["name"], "[i]%s[/i]" % ev["text"], eo2, "event", false)
+				run.event_choose(x)
+				if run.note != "":
+					_log(run.note)
+			"won", "lost":
+				var won: bool = run.phase == "won"
+				var z: String = await ask("THẮNG CẢ VÁN!" if won else "Ván kết thúc", "",
+					[{"id": "new", "label": "Ván mới", "icon": "✦", "col": Color(0.85, 0.7, 0.3)}], "end", false)
+				busy = false
+				if selftest:
+					_selftest_result = "won" if won else "lost"
+					return
+				if z == "new":
+					_new_run(randi() % 90000 + 1)
+				return
+			_:
+				busy = false
+				return
+
+const RARITY_NAME := {"T": "Thường", "H": "Hiếm", "C": "Cổ"}
+const EVENT_ICON := {"drink": "♥", "leave": "→", "coin": "Đ", "pray": "✦", "trade": "?"}
+const NODE_ICON := {"battle": "⚔", "elite": "⚔", "camp": "♥", "shop": "Đ", "event": "?", "boss": "✦"}
+const NODE_COL := {"battle": Color(0.75, 0.3, 0.28), "elite": Color(0.65, 0.35, 0.85), "camp": Color(0.95, 0.55, 0.25),
+	"shop": Color(0.85, 0.72, 0.25), "event": Color(0.3, 0.7, 0.75), "boss": Color(0.85, 0.15, 0.25)}
+const NODE_SHORT := {"battle": "Trận", "elite": "Tinh anh", "camp": "Lửa Trại", "shop": "Chợ Đêm", "event": "Sự Kiện", "boss": "Trùm"}
+
+func _virtual_card(id: String) -> Dictionary:
+	return {"cid": -1, "id": id, "slots": ["", ""], "lent": false}
+
+func _deck_options(filter: Callable) -> Array:
+	var out: Array = []
+	for c in run.deck:
+		if filter.call(c):
+			out.append({"id": str(c["cid"]), "card": c, "label": _card_tags(c)})
+	return out
+
+## Sơ đồ chặng: các tầng từ dưới lên (trùm trên cùng). Tầng hiện tại nhấp được, tầng đã qua làm mờ.
+func _map_view() -> Control:
+	var root := VBoxContainer.new()
+	root.add_theme_constant_override("separation", 8)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 8)
+	root.add_child(top)
+	for a in Defs.ACTS.size():
+		var col := Color(0.85, 0.7, 0.3) if a == run.act else (Color(0.35, 0.35, 0.38) if a < run.act else Color(0.55, 0.55, 0.6))
+		top.add_child(_chip("%d · %s" % [a + 1, Defs.ACTS[a]["name"]], col))
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(sp)
+	top.add_child(_run_chips())
+	if run.note != "":
+		root.add_child(_txt(run.note, 13, Color(0.7, 0.7, 0.75)))
+	var floors: Array = run.map[run.act]
+	var taken: Array = run.path[run.act] if run.act < run.path.size() else []
+	for f in range(floors.size() - 1, -1, -1):
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 40)
+		root.add_child(row)
+		var fl := _txt("%d" % (f + 1), 13, Color(0.5, 0.5, 0.55), true)
+		fl.custom_minimum_size = Vector2(24, 0)
+		row.add_child(fl)
+		for i in floors[f].size():
+			var k: String = floors[f][i]
+			var active: bool = f == run.floor_i
+			var sz := 58.0 if active else 44.0
+			var cell := VBoxContainer.new()
+			cell.alignment = BoxContainer.ALIGNMENT_CENTER
+			cell.custom_minimum_size = Vector2(96, 0)
+			var ic := _icon(NODE_ICON[k], NODE_COL[k], sz)
+			ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			cell.add_child(ic)
+			var cap: String = NODE_SHORT[k]
+			if k == "boss":
+				cap = Defs.BOSSES[Defs.ACTS[run.act]["boss"]]["name"]
+			cell.add_child(_txt(cap, 13 if active else 11, Color.WHITE if active else Color(0.7, 0.7, 0.75), active, HORIZONTAL_ALIGNMENT_CENTER))
+			if f < run.floor_i:
+				var chosen: bool = f < taken.size() and taken[f] == i
+				cell.modulate = Color(1, 1, 1, 0.9) if chosen else Color(1, 1, 1, 0.22)
+				if chosen:
+					ic.add_theme_stylebox_override("panel", _round(NODE_COL[k].darkened(0.35), Color(1, 0.85, 0.4), sz))
+			elif f > run.floor_i:
+				cell.modulate = Color(1, 1, 1, 0.6)
+			else:
+				ic.tooltip_text = _node_tip(k)
+				_ignore_mouse(cell)
+				ic.mouse_filter = Control.MOUSE_FILTER_STOP
+				ic.gui_input.connect(_opt_input.bind(str(i)))
+				ic.mouse_entered.connect(func(): ic.modulate = Color(1.35, 1.35, 1.35))
+				ic.mouse_exited.connect(func(): ic.modulate = Color.WHITE)
+			row.add_child(cell)
+	var hint := _txt("Nhấp một nút sáng ở tầng %d" % (run.floor_i + 1), 13, Color(1, 0.85, 0.5), false, HORIZONTAL_ALIGNMENT_CENTER)
+	root.add_child(hint)
+	return root
+
+func _round(bg: Color, border: Color, sz: float) -> StyleBoxFlat:
+	var s := _flat(bg, border, 3, 0)
+	s.set_corner_radius_all(int(sz / 2))
+	return s
+
+func _node_tip(k: String) -> String:
+	match k:
+		"boss":
+			var bd: Dictionary = Defs.BOSSES[Defs.ACTS[run.act]["boss"]]
+			return "%s · %d ♥\n%s" % [bd["name"], bd["hp"], bd["skill_text"]]
+		"elite":
+			return "%s\nThưởng: thẻ Hiếm + Khắc Dấu" % Defs.cname(Defs.ACTS[run.act]["elite"])
+		"battle":
+			return "Trận thường · thưởng thẻ + Đồng"
+		"camp":
+			return "Nghỉ, rèn thẻ hoặc gỡ khế ước"
+		"shop":
+			return "Mua thẻ, Khắc Dấu, xoá thẻ"
+		"event":
+			return "Một lựa chọn may rủi"
+	return ""
+
+func _reward_text(id: String) -> String:
+	if Defs.is_spell(id):
+		var sd: Dictionary = Defs.SPELLS[id]
+		var pr := ("♥%d" % sd["hp_cost"]) if sd.get("hp_cost", 0) > 0 else ("giá %d" % sd["cost"])
+		return "Phép %s · %s · %s" % [sd["name"], pr, sd["text"]]
+	var d: Dictionary = Defs.CREATURES[id]
+	var hc := Defs.hp_cost(id)
+	var pr2 := ("Huyết Giá %d ♥" % hc) if hc > 0 else ("hiến tế %d" % d["cost"])
+	return "%s · %s · %d/%d · %s" % [d["name"], pr2, d["atk"], d["hp"], _traits_line(d["innate"], [])]
 
 # ------------------------------------------------------------------ dựng giao diện
 
@@ -169,8 +421,12 @@ func _build_ui() -> void:
 	top.add_theme_constant_override("separation", 8)
 	left.add_child(top)
 	enemy_l = _label("", 20, Color(1, 0.6, 0.55))
-	enemy_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(enemy_l)
+	enemy_bar = _hp_bar(Color(0.85, 0.25, 0.2))
+	top.add_child(enemy_bar)
+	var sp1 := Control.new()
+	sp1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(sp1)
 	turn_l = _label("", 14, Color(0.8, 0.8, 0.8))
 	top.add_child(turn_l)
 
@@ -213,6 +469,8 @@ func _build_ui() -> void:
 	left.add_child(mid)
 	player_l = _label("", 20, Color(0.6, 0.8, 1.0))
 	mid.add_child(player_l)
+	player_bar = _hp_bar(Color(0.3, 0.6, 0.95))
+	mid.add_child(player_bar)
 	forecast_l = _label("", 14, Color(0.9, 0.85, 0.6))
 	forecast_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mid.add_child(forecast_l)
@@ -220,11 +478,19 @@ func _build_ui() -> void:
 	end_btn.custom_minimum_size = Vector2(200, 34)
 	mid.add_child(end_btn)
 
-	# tay bài
+	# tay bài + hai bộ bài (bộ bài chính, Tín Đồ) bên phải
+	var hand_row := HBoxContainer.new()
+	hand_row.add_theme_constant_override("separation", 10)
+	left.add_child(hand_row)
 	var sc := ScrollContainer.new()
 	sc.custom_minimum_size = Vector2(0, CARD.y + 10)
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	left.add_child(sc)
+	hand_row.add_child(sc)
+	deck_pile = _make_pile("Bộ bài", "deck", Color(0.34, 0.22, 0.15))
+	hand_row.add_child(deck_pile["root"])
+	tin_pile = _make_pile(Defs.cname("tin_do"), "tin_do", Color(0.24, 0.28, 0.26))
+	hand_row.add_child(tin_pile["root"])
 	hand_box = GridContainer.new()
 	hand_box.columns = 64
 	hand_box.add_theme_constant_override("h_separation", 6)
@@ -238,21 +504,37 @@ func _build_ui() -> void:
 	var btns := HBoxContainer.new()
 	btns.add_theme_constant_override("separation", 4)
 	right.add_child(btns)
-	btns.add_child(_button("Chơi lại trận", _restart_battle))
+	btns.add_child(_button(" ? ", _show_help))
+	btns.add_child(_button("Bộ bài", _show_deck))
+	btns.add_child(_button("Nhật ký", _toggle_log))
+	btns.add_child(_button("Chơi lại", _restart_battle))
 	btns.add_child(_button("Ván mới", _on_new_run_pressed))
-	btns.add_child(_button("Sân 4 làn", _switch_board))
 	prompt_l = _label("", 14, Color(1, 1, 0.85))
 	prompt_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	prompt_l.custom_minimum_size = Vector2(0, 58)
+	prompt_l.custom_minimum_size = Vector2(0, 44)
 	right.add_child(prompt_l)
+	# khung thông tin: tranh + tên + chỉ số + đặc tính (hiện khi rê chuột)
+	info_box = PanelContainer.new()
+	info_box.add_theme_stylebox_override("panel", _flat(Color(0.15, 0.15, 0.17), Color(0.3, 0.3, 0.33), 1, 8))
+	info_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(info_box)
+	var iv := VBoxContainer.new()
+	iv.add_theme_constant_override("separation", 6)
+	info_box.add_child(iv)
+	info_art = TextureRect.new()
+	info_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	info_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	info_art.custom_minimum_size = Vector2(0, 130)
+	info_art.visible = false
+	iv.add_child(info_art)
 	info_l = RichTextLabel.new()
 	info_l.bbcode_enabled = true
-	info_l.custom_minimum_size = Vector2(0, 280)
+	info_l.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	info_l.add_theme_font_size_override("normal_font_size", 13)
-	info_l.add_theme_font_size_override("bold_font_size", 14)
-	info_l.add_theme_stylebox_override("normal", _flat(Color(0.15, 0.15, 0.17), Color(0.3, 0.3, 0.33), 1))
-	right.add_child(info_l)
+	info_l.add_theme_font_size_override("bold_font_size", 15)
+	iv.add_child(info_l)
 	log_l = RichTextLabel.new()
+	log_l.visible = false
 	log_l.bbcode_enabled = true
 	log_l.scroll_following = true
 	log_l.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -276,12 +558,73 @@ func _build_ui() -> void:
 	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
 	modal.add_child(cc)
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(560, 0)
+	panel.custom_minimum_size = Vector2(640, 0)
 	panel.add_theme_stylebox_override("panel", _flat(Color(0.16, 0.16, 0.18), Color(0.8, 0.7, 0.4), 2, 14))
 	cc.add_child(panel)
 	modal_box = VBoxContainer.new()
 	modal_box.add_theme_constant_override("separation", 8)
 	panel.add_child(modal_box)
+
+var enemy_bar: ProgressBar
+var player_bar: ProgressBar
+var info_box: PanelContainer
+var info_art: TextureRect
+
+func _hp_bar(col: Color) -> ProgressBar:
+	var b := ProgressBar.new()
+	b.show_percentage = false
+	b.custom_minimum_size = Vector2(150, 14)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var bg := _flat(Color(0.08, 0.08, 0.09), Color(0.3, 0.3, 0.33), 1, 0)
+	var fill := _flat(col, col, 0, 0)
+	b.add_theme_stylebox_override("background", bg)
+	b.add_theme_stylebox_override("fill", fill)
+	return b
+
+func _toggle_log() -> void:
+	log_l.visible = not log_l.visible
+	info_box.size_flags_vertical = Control.SIZE_FILL if log_l.visible else Control.SIZE_EXPAND_FILL
+	info_box.custom_minimum_size = Vector2(0, 300) if log_l.visible else Vector2.ZERO
+
+func _show_help() -> void:
+	if busy or modal.visible:
+		return
+	busy = true
+	await ask("Luật chơi", HELP, [{"id": "ok", "label": "Đã hiểu", "icon": "OK", "col": Color(0.4, 0.6, 0.4)}], "help", false)
+	busy = false
+
+func _show_deck() -> void:
+	if busy or modal.visible or run == null:
+		return
+	busy = true
+	var opts: Array = []
+	for c in run.deck:
+		opts.append({"id": "x", "card": c, "disabled": true, "label": _card_tags(c)})
+	await ask("Bộ bài (%d)" % run.deck.size(), "", opts, "deck", true)
+	busy = false
+
+## Nhãn ngắn dưới thẻ: Dấu, khế ước, nâng cấp.
+func _card_tags(c: Dictionary) -> String:
+	var t: Array = []
+	if c.get("marked", false):
+		t.append("✦Dấu")
+	for p in c.get("pacts", []):
+		t.append({"mau": "+1 giá", "xac": "-1/-1", "nghi_le": "Nghi Lễ"}[p["kind"]])
+	var b: Array = c.get("buff", [0, 0])
+	if int(b[0]) > 0:
+		t.append("+%d/+%d" % [b[0], b[1]])
+	return " · ".join(t)
+
+func _draw_pick(kind: String) -> void:
+	if busy or battle == null or not battle.can_draw:
+		return
+	_view = _snapshot()
+	var r: Dictionary = battle.draw_choice(kind)
+	if r["ok"]:
+		_apply(r["events"])
+	else:
+		_view = {}
+		_say(r["reason"])
 
 func _switch_board() -> void:
 	if not busy:
@@ -365,11 +708,26 @@ func _art_rect(id: String, mutated: bool, sz: Vector2) -> Control:
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	tr.custom_minimum_size = sz
 	frame.add_child(tr)
+	if tr.texture == null and Defs.CREATURES.has(id):
+		# chưa có tranh: hiện số La Mã của lá bài
+		var nl := _txt(String(Defs.CREATURES[id].get("numeral", "?")), 18 if sz.y > 30 else 11, Color(0.8, 0.7, 0.5), true, HORIZONTAL_ALIGNMENT_CENTER)
+		nl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		frame.add_child(nl)
 	return frame
 
-## Ô cost: đỏ = số vật hiến tế, xanh = miễn phí.
-func _cost_badge(cost: int, small := false) -> Control:
+## Ô cost: đỏ = số máu hiến tế, xanh = miễn phí, tím "♥N" = Huyết Giá (máu Triệu Hồi Sư).
+func _cost_badge(cost: int, small := false, hp_cost := 0) -> Control:
 	var p := PanelContainer.new()
+	if hp_cost > 0:
+		var hcol := Color(0.45, 0.12, 0.5)
+		var hs := _flat(hcol, hcol.darkened(0.4), 2, 2)
+		hs.set_corner_radius_all(14)
+		p.add_theme_stylebox_override("panel", hs)
+		p.custom_minimum_size = Vector2(34 if small else 40, 22 if small else 28)
+		var hl := _txt("♥%d" % hp_cost, 12 if small else 15, Color.WHITE, true, HORIZONTAL_ALIGNMENT_CENTER)
+		hl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		p.add_child(hl)
+		return p
 	var col := Color(0.72, 0.1, 0.08) if cost > 0 else Color(0.22, 0.48, 0.3)
 	var s := _flat(col, col.darkened(0.4), 2, 2)
 	s.set_corner_radius_all(14)
@@ -397,7 +755,11 @@ func _stat_row(atk: int, hp: int, max_hp: int, fsize: int, dark: bool, hurt := f
 ## Thẻ trên tay: [cost | tên] / hình / đặc tính / [⚔ công  ♥ máu]
 func _fill_card(p: PanelContainer, c: Dictionary, playable: bool, selected: bool) -> void:
 	_clear(p)
+	if Defs.is_spell(c["id"]):
+		_fill_spell(p, c, playable, selected)
+		return
 	var d: Dictionary = Defs.CREATURES[c["id"]]
+	var cs := Defs.card_stats(c)
 	var base := C_CARD if c["id"] != "tin_do" else C_CARD_TOKEN
 	var bg := base if playable else base.darkened(0.45)
 	_style(p, bg, C_SEL if selected else Color(0.35, 0.3, 0.22), 4 if selected else 2, 6)
@@ -406,7 +768,7 @@ func _fill_card(p: PanelContainer, c: Dictionary, playable: bool, selected: bool
 	p.add_child(v)
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 5)
-	head.add_child(_cost_badge(d["cost"], true))
+	head.add_child(_cost_badge(cs["cost"], true, cs["hp_cost"]))
 	var nm := _txt(d["name"], 13, C_TEXT_DARK, true)
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -418,8 +780,10 @@ func _fill_card(p: PanelContainer, c: Dictionary, playable: bool, selected: bool
 	var sty := _style_tag(c["id"])
 	if sty != "":
 		tr = sty + (" · " if tr != "" else "") + tr
-	if d["marked"]:
+	if d["marked"] or c.get("marked", false):
 		tr += ("  " if tr != "" else "") + "✦dấu"
+	for pc in c.get("pacts", []):
+		tr += " · " + Defs.PACTS[pc["kind"]]["name"]
 	if c.get("lent", false):
 		tr += " (mượn)"
 	var tl := _txt(tr if tr != "" else "—", 11, Color(0.25, 0.18, 0.12), false, HORIZONTAL_ALIGNMENT_CENTER)
@@ -427,7 +791,35 @@ func _fill_card(p: PanelContainer, c: Dictionary, playable: bool, selected: bool
 	tl.custom_minimum_size = Vector2(CARD.x - 12, 16)
 	tl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	v.add_child(tl)
-	v.add_child(_stat_row(d["atk"], d["hp"], d["hp"], 14, true))
+	v.add_child(_stat_row(cs["atk"], cs["hp"], cs["hp"], 14, true))
+	if not playable:
+		p.modulate = Color(1, 1, 1, 0.75)
+	_ignore_mouse(v)
+
+const C_SPELL := Color(0.72, 0.84, 0.74)
+
+func _fill_spell(p: PanelContainer, c: Dictionary, playable: bool, selected: bool) -> void:
+	var sd: Dictionary = Defs.SPELLS[c["id"]]
+	var bg := C_SPELL if playable else C_SPELL.darkened(0.45)
+	_style(p, bg, C_SEL if selected else Color(0.2, 0.35, 0.25), 4 if selected else 2, 6)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 2)
+	p.add_child(v)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 5)
+	head.add_child(_cost_badge(int(sd["cost"]), true, int(sd.get("hp_cost", 0))))
+	var nm := _txt(sd["name"], 13, C_TEXT_DARK, true)
+	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	nm.clip_text = true
+	head.add_child(nm)
+	v.add_child(head)
+	var tl := _txt("PHÉP", 11, Color(0.15, 0.35, 0.2), true, HORIZONTAL_ALIGNMENT_CENTER)
+	v.add_child(tl)
+	var body := _txt(sd["text"], 10, Color(0.1, 0.12, 0.1), false)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.custom_minimum_size = Vector2(CARD.x - 12, 80)
+	v.add_child(body)
 	if not playable:
 		p.modulate = Color(1, 1, 1, 0.75)
 	_ignore_mouse(v)
@@ -452,7 +844,7 @@ func _fill_unit(p: PanelContainer, u: Dictionary, strike: Dictionary) -> void:
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(nm)
 	var ca := Color(1, 0.9, 0.7)
-	var sup := _v_support(u)
+	var sup := _v_bonus(u)
 	head.add_child(_txt(("⚔ %d+%d" % [u["atk"], sup]) if sup > 0 else ("⚔ %d" % u["atk"]), 14, Color(0.6, 0.85, 1) if sup > 0 else ca, true))
 	var hurt: bool = u["hp"] < u["max_hp"]
 	head.add_child(_txt(("♥ %d/%d" % [u["hp"], u["max_hp"]]) if hurt else ("♥ %d" % u["hp"]), 14, Color(1, 0.35, 0.3) if hurt else Color(1, 0.55, 0.55), true))
@@ -463,6 +855,9 @@ func _fill_unit(p: PanelContainer, u: Dictionary, strike: Dictionary) -> void:
 	var tr := _traits_line(u["innate"], u["slots"])
 	if tr != "":
 		parts.append(tr)
+	var tl_id := _v_tile(int(u["lane"]))
+	if tl_id != "":
+		parts.push_front("[%s]" % Defs.tile_def(tl_id)["short"])
 	var line := " · ".join(parts)
 	var st := _status_list(u)
 	if line != "":
@@ -494,6 +889,32 @@ func _fill_queue(p: PanelContainer, qs: Array, strike: String) -> void:
 	h.add_child(nm)
 	h.add_child(_txt("⚔ %d  ♥ %d" % [d["atk"], d["hp"]], 12, Color(1, 0.8, 0.7), true))
 	_ignore_mouse(h)
+
+## Công cộng thêm (Yểm Trợ, Nến, Bầy Đàn). Ngoài hoạt ảnh dùng luật thật; trong hoạt ảnh chỉ tính Yểm Trợ theo mô hình hiển thị.
+func _v_bonus(u: Dictionary) -> int:
+	if u["atk"] <= 0 and not battle.has_trait(u, "thieu_than") and not battle.has_trait(u, "bay_dan"):
+		return 0
+	if _view.is_empty():
+		return battle.bonus(u)
+	return _v_support(u)
+
+## Ô nghi lễ theo mô hình hiển thị ("" nếu không có; Nến đã tắt vẫn trả "nen").
+func _v_tile(c: int) -> String:
+	var ts: Dictionary = battle.tiles if _view.is_empty() else _view.get("tiles", battle.tiles)
+	return ts[c]["id"] if ts.has(c) else ""
+
+func _v_lit(c: int) -> bool:
+	var ts: Dictionary = battle.tiles if _view.is_empty() else _view.get("tiles", battle.tiles)
+	return ts.has(c) and ts[c]["lit"]
+
+const TILE_COL := {"nen": Color(0.42, 0.32, 0.1), "ban_tho": Color(0.38, 0.12, 0.2), "dat_thanh": Color(0.42, 0.42, 0.34), "cot_da": Color(0.07, 0.07, 0.08),
+	"huyet_mo": Color(0.2, 0.17, 0.25), "bong_toi": Color(0.04, 0.04, 0.1), "mach_re": Color(0.22, 0.3, 0.12), "bui_gai": Color(0.3, 0.22, 0.1), "go_cao": Color(0.35, 0.3, 0.22)}
+const TILE_LABEL := {"nen": "Nến  +1⚔", "ban_tho": "Bàn Thờ  ×2", "dat_thanh": "Đất Thánh", "cot_da": "Cột Đá",
+	"huyet_mo": "Huyệt Mộ", "bong_toi": "Bóng Tối", "mach_re": "Mạch Rễ", "bui_gai": "Bụi Gai  -1♥", "go_cao": "Gò Cao"}
+
+func _v_tile_data(c: int) -> Dictionary:
+	var ts: Dictionary = battle.tiles if _view.is_empty() else _view.get("tiles", battle.tiles)
+	return ts.get(c, {})
 
 ## Yểm Trợ theo mô hình hiển thị: đồng minh đứng ngay phía sau cùng làn.
 func _v_support(u: Dictionary) -> int:
@@ -535,33 +956,51 @@ func _refresh() -> void:
 	var b := battle
 	var ps: String = _status_summoner(Battle.P)
 	var es: String = _status_summoner(Battle.E)
-	enemy_l.text = "%s   ♥ %d/%d%s" % [b.enemy_name, _vhp(Battle.E), b.max_hp[Battle.E], es]
-	player_l.text = "Bạn   ♥ %d/%d%s" % [_vhp(Battle.P), b.max_hp[Battle.P], ps]
+	enemy_l.text = "%s  ♥%d%s" % [b.enemy_name, _vhp(Battle.E), es]
+	if b.army >= 0:
+		enemy_l.text += "   quân dự bị %d" % b.army
+	player_l.text = "Bạn  ♥%d%s" % [_vhp(Battle.P), ps]
+	enemy_bar.max_value = b.max_hp[Battle.E]
+	enemy_bar.value = _vhp(Battle.E)
+	player_bar.max_value = b.max_hp[Battle.P]
+	player_bar.value = _vhp(Battle.P)
 	for t in _pulse_tweens:
 		t.kill()
 	if not _pulse_tweens.is_empty():
 		for k in cells:
 			cells[k].modulate = Color.WHITE
 	_pulse_tweens.clear()
-	turn_l.text = "Trận %d/2 · Lượt %d · Bộ bài %d · Đồng %d · seed %d" % [run.battle_index + 1, b.turn, b.deck.size(), run.coins, seed_value]
+	turn_l.text = "%s · tầng %d   Lượt %d   Bài %d   Đồng %d" % [Defs.ACTS[mini(run.act, 2)]["name"], run.floor_i + 1, b.turn, b.deck.size() + b.discard.size(), run.coins]
 	if b.turn >= Defs.MOON_ROUND:
 		turn_l.text += " · TRĂNG MÁU"
 
 	var pv: Dictionary = b.preview() if b.phase == "player" and not _anim else {}
+	var warn: Array = []
+	if not b.boss_intent.is_empty():
+		var bi: Dictionary = b.boss_intent
+		var bt: String = {"candles": "Lửa Nến", "plague_row": "Rao Dịch", "push": "Đẩy lùi"}.get(bi["kind"], bi["kind"])
+		warn.append("! Trùm: %s" % bt)
 	if pv.is_empty():
-		forecast_l.text = ""
+		forecast_l.text = "  ".join(warn)
 	else:
 		var hp_after: Array = pv["hp_after"]
-		forecast_l.text = "Nếu kết thúc lượt: Bạn ♥%d · Địch ♥%d%s" % [hp_after[0], hp_after[1],
-			"  → THẮNG" if pv["win"] else ("  → THUA" if pv["lose"] else "")]
+		forecast_l.text = "→ ♥%d : ♥%d%s  %s" % [hp_after[0], hp_after[1],
+			"  THẮNG" if pv["win"] else ("  THUA" if pv["lose"] else ""), "  ".join(warn)]
 
 	var lanes_ok: Array = []
 	var cost := 0
+	var have := 0
 	if state == "card":
 		var c := b.find_card(sel_cid)
 		cost = b.card_cost(c)
-		if sacs.size() == cost:
-			lanes_ok = b.valid_lanes(sacs)
+		have = b.blood_of(sacs)
+		if have >= cost:
+			lanes_ok = b.lanes_for(sel_cid, sacs)
+	elif state == "spell":
+		var c2 := b.find_card(sel_cid)
+		cost = b.card_cost(c2)
+		have = b.blood_of(sacs)
+		lanes_ok = b.spell_targets(c2, targets)
 	var move_ok: Array = b.move_targets(move_uid) if state == "move" else []
 
 	for l in LANES:
@@ -581,15 +1020,25 @@ func _refresh() -> void:
 		var eu := _vu(Battle.E, c)
 		var pu := _vu(Battle.P, c)
 		var empty_bg := C_MID if row == 2 else (C_EMPTY.darkened(0.12) if row < 2 else C_EMPTY)
+		if row == b.flood_row:
+			empty_bg = Color(0.12, 0.22, 0.38)
+		elif row == b.flood_warn:
+			empty_bg = empty_bg.lerp(Color(0.12, 0.22, 0.38), 0.45)
 		var border := empty_bg.lightened(0.15)
 		var bw := 1
-		if state == "card" and not pu.is_empty() and pu["uid"] in sacs:
+		if c == b.root_warn:
+			border = Color(0.75, 0.55, 0.3)
+			bw = 3
+		if (state == "card" or state == "spell") and not pu.is_empty() and pu["uid"] in sacs:
 			border = C_SAC
 			bw = 4
-		elif state == "card" and c in lanes_ok:
+		elif state == "spell" and c in targets:
+			border = C_SEL
+			bw = 4
+		elif (state == "card" or state == "spell") and c in lanes_ok:
 			border = C_OK
 			bw = 3
-		elif state == "card" and not pu.is_empty() and sacs.size() < cost:
+		elif state == "card" and not pu.is_empty() and have < cost:
 			border = Color(1.0, 0.55, 0.5)
 			bw = 2
 		elif state == "move" and not pu.is_empty() and pu["uid"] == move_uid:
@@ -599,7 +1048,7 @@ func _refresh() -> void:
 			border = C_MOVE
 			bw = 2
 		if not eu.is_empty():
-			_style(cell, C_ENEMY, C_ENEMY.lightened(0.3), 1)
+			_style(cell, C_ENEMY, border if bw > 1 else C_ENEMY.lightened(0.3), bw)
 			_fill_unit(cell, eu, lp.get("theirs", {}) if not lp.is_empty() else {})
 		elif not pu.is_empty():
 			if bw == 1:
@@ -608,14 +1057,35 @@ func _refresh() -> void:
 			_fill_unit(cell, pu, lp.get("mine", {}) if not lp.is_empty() else {})
 		else:
 			_clear(cell)
+			var tid := _v_tile(c)
+			var tile_text := ""
+			if tid != "":
+				empty_bg = TILE_COL.get(tid, Color(0.3, 0.3, 0.3))
+				if tid == "nen" and not _v_lit(c):
+					empty_bg = empty_bg.darkened(0.5)
+					tile_text = "Nến (đã tắt)"
+				else:
+					tile_text = TILE_LABEL.get(tid, Defs.tile_def(tid)["name"])
+				var td := _v_tile_data(c)
+				if td.has("pair"):
+					tile_text += " → L%d" % (int(td["pair"]) % LANES + 1)
+				if td.has("ttl"):
+					tile_text += "  ·%d" % int(td["ttl"])
+				if bw == 1:
+					border = empty_bg.lightened(0.35)
 			if _v_mark(c):
 				_style(cell, Color(0.32, 0.08, 0.1), border if bw > 1 else Color(0.7, 0.2, 0.22), maxi(bw, 2))
-				var ml := _txt("Vết Máu · vào: +1 ♥", 12, Color(1, 0.55, 0.55), true, HORIZONTAL_ALIGNMENT_CENTER)
+				var ml := _txt("Vết Máu · vào: +1 ♥" + ("\n" + tile_text if tile_text != "" else ""), 12, Color(1, 0.55, 0.55), true, HORIZONTAL_ALIGNMENT_CENTER)
 				ml.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 				ml.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				cell.add_child(ml)
 			else:
 				_style(cell, empty_bg, border, bw)
+				if tile_text != "":
+					var tl := _txt(tile_text, 12, Color(1, 0.9, 0.65), true, HORIZONTAL_ALIGNMENT_CENTER)
+					tl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+					tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					cell.add_child(tl)
 			if border == C_OK or (state == "move" and c in move_ok):
 				_pulse(cell)
 
@@ -635,7 +1105,91 @@ func _refresh() -> void:
 		_hand_panels[cid] = p
 
 	end_btn.disabled = busy or _anim or b.phase != "player"
+	var can_pick: bool = b.can_draw and b.phase == "player" and not busy and not _anim
+	var n_deck: int = b.deck.size()
+	var n_all: int = n_deck + b.discard.size()
+	_paint_pile(deck_pile, n_all, str(n_deck), ("+%d bỏ" % b.discard.size()) if b.discard.size() > 0 else ("rút" if can_pick else ""), can_pick and n_all > 0)
+	var n_tin: int = b.tin_left
+	_paint_pile(tin_pile, n_tin, "∞" if n_tin < 0 else str(n_tin), "rút" if can_pick and n_tin != 0 else "", can_pick and n_tin != 0)
 	prompt_l.text = _prompt()
+
+const PILE := Vector2(90, CARD.y - 6)
+
+## Một chồng bài: 2 lớp mặt sau xếp lệch + mặt trước (tên, số thẻ, dòng phụ). Nhấp để rút khi được chọn rút.
+func _make_pile(title: String, kind: String, col: Color) -> Dictionary:
+	var root := Control.new()
+	root.custom_minimum_size = PILE + Vector2(6, 6)
+	root.mouse_filter = Control.MOUSE_FILTER_STOP
+	var layers: Array = []
+	for i in 2:
+		var lp := PanelContainer.new()
+		lp.position = Vector2(6 - i * 3, 6 - i * 3)
+		lp.size = PILE
+		lp.add_theme_stylebox_override("panel", _flat(col.darkened(0.45 - i * 0.15), Color(0.05, 0.04, 0.03), 1, 0))
+		root.add_child(lp)
+		layers.append(lp)
+	var front := PanelContainer.new()
+	front.size = PILE
+	root.add_child(front)
+	var v := VBoxContainer.new()
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 0)
+	front.add_child(v)
+	v.add_child(_txt(title, 13, Color(1, 0.9, 0.7), true, HORIZONTAL_ALIGNMENT_CENTER))
+	var cnt := _txt("0", 34, Color.WHITE, true, HORIZONTAL_ALIGNMENT_CENTER)
+	cnt.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	cnt.add_theme_constant_override("outline_size", 4)
+	v.add_child(cnt)
+	var sub := _txt("", 11, Color(0.85, 0.85, 0.8), false, HORIZONTAL_ALIGNMENT_CENTER)
+	v.add_child(sub)
+	_ignore_mouse(front)
+	for lp in layers:
+		_ignore_mouse(lp)
+	root.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.gui_input.connect(func(e: InputEvent):
+		if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or (e is InputEventScreenTouch and e.pressed):
+			_draw_pick(kind))
+	root.mouse_entered.connect(_on_pile_hover.bind(kind))
+	root.mouse_entered.connect(_card_lift.bind(root, true))
+	root.mouse_exited.connect(_card_lift.bind(root, false))
+	return {"root": root, "front": front, "layers": layers, "count": cnt, "sub": sub, "col": col, "kind": kind}
+
+## n: số thẻ thật (-1 = vô hạn); active: đang được chọn rút từ chồng này.
+func _paint_pile(p: Dictionary, n: int, count_text: String, sub_text: String, active: bool) -> void:
+	var col: Color = p["col"]
+	var empty := n == 0
+	(p["front"] as PanelContainer).add_theme_stylebox_override("panel",
+		_flat(col.darkened(0.5) if empty else col, C_OK if active else Color(0.55, 0.45, 0.3), 3 if active else 2, 4))
+	(p["layers"][0] as Control).visible = n < 0 or n >= 3
+	(p["layers"][1] as Control).visible = n < 0 or n >= 2
+	(p["count"] as Label).text = count_text
+	(p["count"] as Label).add_theme_color_override("font_color", Color(1, 0.5, 0.45) if empty else Color.WHITE)
+	(p["sub"] as Label).text = sub_text
+	var root: Control = p["root"]
+	root.modulate = Color.WHITE
+	root.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if active else Control.CURSOR_ARROW
+	if active:
+		_pulse(root)
+
+func _on_pile_hover(kind: String) -> void:
+	if battle == null:
+		return
+	if kind == "deck":
+		var t := "[font_size=20][b]Bộ bài[/b][/font_size]\nCòn [b]%d[/b] thẻ để rút" % battle.deck.size()
+		if not battle.discard.is_empty():
+			t += ", [b]%d[/b] thẻ trong chồng bỏ (trộn lại khi hết bài)" % battle.discard.size()
+		t += ".\n"
+		if battle.can_draw:
+			t += "[color=#9f9]Nhấp để rút 1 thẻ (thay cho lấy Tín Đồ).[/color]"
+		_set_info("", t)
+	else:
+		var left_t := "vô hạn" if battle.tin_left < 0 else "còn [b]%d[/b] thẻ" % battle.tin_left
+		var t2 := "[font_size=20][b]%s[/b][/font_size]\nBộ Tín Đồ %s (mỗi trận %d): thẻ miễn phí, không đặc tính, ⚔ %d ♥ %d.\n" % [Defs.cname("tin_do"), left_t, Battle.TIN_DECK, Defs.CREATURES["tin_do"]["atk"], Defs.CREATURES["tin_do"]["hp"]]
+		if battle.tin_left == 0:
+			t2 += "[color=#f88]Đã hết Tín Đồ trong trận này.[/color]"
+		elif battle.can_draw:
+			t2 += "[color=#9f9]Nhấp để lấy 1 Tín Đồ (thay cho rút bài).[/color]"
+		_set_info("tin_do", t2)
 
 func _status_summoner(side: int) -> String:
 	var sp = battle.summoner_poison[side]
@@ -715,15 +1269,31 @@ func _prompt() -> String:
 		"card":
 			var c := b.find_card(sel_cid)
 			var cost := b.card_cost(c)
-			if sacs.size() < cost:
-				return "%s: chọn vật hiến tế %d/%d. Chúng phải cùng kề ô định đặt. Nhấp lại để bỏ. Esc/chuột phải: huỷ." % [Defs.cname(c["id"]), sacs.size(), cost]
-			return "%s: đủ máu. Nhấp ô viền xanh để đặt (kề hoặc trùng vật hiến tế). Esc: huỷ." % Defs.cname(c["id"])
+			var have := b.blood_of(sacs)
+			var hc := b.card_hp_cost(c)
+			var hs := (" Huyết Giá: mất %d ♥ Triệu Hồi Sư." % hc) if hc > 0 else ""
+			var rites: Array = b.card_rites(c)
+			if not rites.is_empty():
+				var rt: Array = []
+				for p in c.get("pacts", []):
+					if p["kind"] == "nghi_le":
+						rt.append(Defs.MUTATIONS.get(p["for"], {}).get("rite_text", "?"))
+				hs += " Nghi Lễ: %s" % " ".join(rt)
+			if have < cost:
+				return "%s · hiến tế %d/%d" % [Defs.cname(c["id"]), have, cost]
+			return "%s · chọn ô viền xanh.%s" % [Defs.cname(c["id"]), hs]
 		"move":
-			return "Di chuyển %s: nhấp ô kề trống (viền xanh dương). Esc: huỷ." % Defs.cname(b.unit(move_uid)["id"])
-	var s := "Nhấp thẻ để triệu hồi, nhấp sinh vật của bạn để di chuyển (1 lần/lượt)."
-	if b.moved:
-		s = "Nhấp thẻ để triệu hồi. (Đã di chuyển lượt này.)"
-	return s
+			return "Di chuyển %s → ô viền xanh" % Defs.cname(b.unit(move_uid)["id"])
+		"spell":
+			var sc := b.find_card(sel_cid)
+			var sd: Dictionary = Defs.SPELLS[sc["id"]]
+			var need: int = Defs.SPELL_TARGETS[sd["target"]]
+			if targets.size() < need:
+				return "%s · mục tiêu %d/%d" % [sd["name"], targets.size(), need]
+			return "%s · hiến tế %d/%d" % [sd["name"], b.blood_of(sacs), b.card_cost(sc)]
+	if b.can_draw:
+		return "Nhấp một bộ bài cạnh tay bài: Bộ bài hoặc Tín Đồ"
+	return ""
 
 # ------------------------------------------------------------------ chi tiết khi rê chuột
 
@@ -733,13 +1303,39 @@ func _on_cell_hover(c: int) -> void:
 	var u := battle.unit_at(Battle.P, c)
 	if u.is_empty():
 		u = battle.unit_at(Battle.E, c)
+	var tid := battle.tile_id(c)
+	var tile_t := ""
+	if tid != "":
+		var tdef := Defs.tile_def(tid)
+		tile_t = "[color=#fc6][b]%s[/b]%s: %s[/color]" % [tdef["name"], " (đã tắt)" if tid == "nen" and not battle.is_lit_candle(c) else "", tdef["text"]]
+	if battle.flood_row == c / LANES:
+		tile_t += ("\n" if tile_t != "" else "") + "[color=#8cf]Nước ngập: sinh vật ở hàng này mất 1 máu đầu lượt phe nó.[/color]"
 	if u.is_empty():
+		if tile_t != "":
+			_set_info("", tile_t)
 		return
 	var extra := battle.evolution_progress(u)
+	var bn: int = battle.bonus(u)
+	if bn > 0:
+		extra = "Công hiện tại %d + %d (Yểm Trợ %d, Nến %d, Bầy Đàn %d)." % [u["atk"], bn, battle.support_bonus(u), battle.candle_bonus(u), battle.pack_bonus(u)] + ("\n" + extra if extra != "" else "")
+	if tile_t != "":
+		extra = tile_t + ("\n" + extra if extra != "" else "")
 	var st: String = Battle.STYLE.get(u["id"], "")
 	if st != "":
 		extra = Battle.STYLE_TEXT[st] + ("\n" + extra if extra != "" else "")
+	extra = _pact_text(u) + extra
+	if u.get("marked", false):
+		extra = "[color=#e8a]Đã khắc Dấu.[/color]\n" + extra
 	_show_info(u["id"], u["innate"], u["slots"], extra)
+
+func _pact_text(x: Dictionary) -> String:
+	var t := ""
+	for p in x.get("pacts", []):
+		var line: String = Defs.PACTS[p["kind"]]["name"]
+		if p["kind"] == "nghi_le":
+			line += ": " + String(Defs.MUTATIONS.get(p.get("for", ""), {}).get("rite_text", ""))
+		t += "[color=#f9c]Khế ước %s (%s).[/color]\n" % [line, Defs.tname(p.get("for", ""))]
+	return t
 
 func _on_queue_hover(lane: int) -> void:
 	var qs := battle.queue_for_lane(lane)
@@ -752,31 +1348,46 @@ func _on_card_hover(cid: int) -> void:
 	var c := battle.find_card(cid)
 	if c.is_empty():
 		return
-	var d: Dictionary = Defs.CREATURES[c["id"]]
 	var r: Dictionary = battle.can_play_card(cid)
+	if Defs.is_spell(c["id"]):
+		var sd: Dictionary = Defs.SPELLS[c["id"]]
+		var t := "[b]%s[/b] (phép) · giá %d%s\n%s" % [sd["name"], sd["cost"], (" · ♥%d" % sd["hp_cost"]) if sd.get("hp_cost", 0) > 0 else "", sd["text"]]
+		if not r["ok"]:
+			t += "\n[color=#f88]%s[/color]" % r["reason"]
+		_set_info("", t)
+		return
+	var d: Dictionary = Defs.CREATURES[c["id"]]
 	var st: String = Battle.STYLE.get(c["id"], "")
 	var extra: String = Battle.STYLE_TEXT[st] if st != "" else ""
+	var cs := Defs.card_stats(c)
+	var changed: bool = not c.get("pacts", []).is_empty() or c.has("buff") or int(c.get("hp_loss", 0)) > 0
+	if changed:
+		extra = "[color=#fd8]Thẻ này: ⚔%d ♥%d · hiến %d[/color]\n" % [cs["atk"], cs["hp"], cs["cost"]] + _pact_text(c) + extra
+	if c.get("marked", false):
+		extra = "[color=#e8a]Đã khắc Dấu.[/color]\n" + extra
 	if not r["ok"]:
 		extra += ("\n" if extra != "" else "") + "[color=#f88]%s[/color]" % r["reason"]
 	_show_info(c["id"], d["innate"], c["slots"], extra)
 
 func _show_info(id: String, innate: Array, slots: Array, extra: String) -> void:
 	var d: Dictionary = Defs.CREATURES[id]
-	var t := "[b]%s[/b]  Công %d · Máu %d · Hiến tế %d\n" % [d["name"], d["atk"], d["hp"], d["cost"]]
+	var hc := Defs.hp_cost(id)
+	var price := ("Huyết Giá %d ♥" % hc) if hc > 0 else ("Hiến tế %d" % d["cost"])
+	var t := "[font_size=20][b]%s[/b][/font_size]\n[color=#fd8]⚔ %d[/color]   [color=#f88]♥ %d[/color]   [color=#ccc]%s[/color]\n" % [d["name"], d["atk"], d["hp"], price]
 	if d["marked"]:
-		t += "[color=#e8a]Có dấu hiến tế: truyền đặc tính bẩm sinh khi bị hiến tế.[/color]\n"
+		t += "[color=#e8a]✦ Dấu: truyền đặc tính khi bị hiến[/color]\n"
 	for tid in innate:
-		t += "[b]%s[/b]: %s\n" % [Defs.tname(tid), Defs.TRAITS[tid]["text"]]
+		t += "[color=#fc8][b]%s[/b][/color] %s\n" % [Defs.tname(tid), Defs.TRAITS[tid]["text"]]
 	for tid in slots:
 		if tid != "":
-			t += "[b]+%s[/b] (thừa hưởng): %s\n" % [Defs.tname(tid), Defs.TRAITS[tid]["text"]]
-	if Defs.EVOLUTIONS.has(id):
-		var ev: Dictionary = Defs.EVOLUTIONS[id]
-		t += "[i]Tiến hoá thành %s khi có %s.[/i]\n" % [Defs.cname(ev["to"]), Defs.tname(ev["needs"])]
+			t += "[color=#c9f][b]+%s[/b][/color] %s\n" % [Defs.tname(tid), Defs.TRAITS[tid]["text"]]
+	for ev in Defs.EVO:
+		if ev["from"] == id:
+			t += "[color=#999]→ %s: %s + %s[/color]\n" % [Defs.cname(ev["to"]), Defs.tname(ev["needs"]), Defs.EVO_TRIGGER_TEXT[ev["trigger"]] % ev["count"]]
 	if extra != "":
 		t += extra + "\n"
-	t += "[color=#888][i]%s[/i][/color]" % d.get("flavor", "")
-	info_l.text = t
+	t += "[color=#777][i]%s[/i][/color]" % d.get("flavor", "")
+	_set_info(id, t)
 
 # ------------------------------------------------------------------ nhập liệu
 
@@ -809,6 +1420,7 @@ func _reset_selection() -> void:
 	state = "idle"
 	sel_cid = -1
 	sacs = []
+	targets = []
 	move_uid = -1
 
 func _say(msg: String) -> void:
@@ -818,7 +1430,7 @@ func _say(msg: String) -> void:
 func click_card(cid: int) -> void:
 	if busy or battle.phase != "player":
 		return
-	if state == "card" and sel_cid == cid:
+	if (state == "card" or state == "spell") and sel_cid == cid:
 		_reset_selection()
 		_refresh()
 		return
@@ -829,36 +1441,85 @@ func click_card(cid: int) -> void:
 		_say(r["reason"])
 		return
 	_reset_selection()
-	state = "card"
+	var c := battle.find_card(cid)
+	state = "spell" if battle.is_spell_card(c) else "card"
 	sel_cid = cid
 	_refresh()
+	if state == "spell":
+		await _try_cast()
+
+## Thẻ phép: đủ mục tiêu và đủ máu thì tự tung.
+func _try_cast() -> void:
+	var c := battle.find_card(sel_cid)
+	if c.is_empty():
+		return
+	var need: int = Defs.SPELL_TARGETS[Defs.SPELLS[c["id"]]["target"]]
+	if targets.size() < need or battle.blood_of(sacs) < battle.card_cost(c):
+		return
+	var reason: String = battle.validate_cast(sel_cid, targets, sacs)
+	if reason != "":
+		_say(reason)
+		return
+	var cid := sel_cid
+	var ts := targets.duplicate()
+	var ss := sacs.duplicate()
+	_reset_selection()
+	_view = _snapshot()
+	var res: Dictionary = battle.cast_spell(cid, ts, ss)
+	if res["ok"]:
+		_apply(res["events"])
+	else:
+		_view = {}
+		_refresh()
+		_say(res["reason"])
 
 func click_cell(lane: int) -> void:
 	if busy or battle.phase != "player":
 		return
 	var u := battle.unit_at(Battle.P, lane)
 	match state:
+		"spell":
+			var sc := battle.find_card(sel_cid)
+			var need: int = Defs.SPELL_TARGETS[Defs.SPELLS[sc["id"]]["target"]]
+			if targets.size() < need:
+				if lane in battle.spell_targets(sc, targets):
+					targets.append(lane)
+					_refresh()
+					await _try_cast()
+				else:
+					_say("Mục tiêu không hợp lệ cho %s." % Defs.cname(sc["id"]))
+				return
+			if u.is_empty():
+				_say("Chọn sinh vật của bạn làm vật hiến tế.")
+				return
+			if u["uid"] in sacs:
+				sacs.erase(u["uid"])
+			else:
+				sacs.append(u["uid"])
+			_refresh()
+			await _try_cast()
 		"card":
 			var c := battle.find_card(sel_cid)
 			var cost := battle.card_cost(c)
+			var have := battle.blood_of(sacs)
 			if not u.is_empty() and u["uid"] in sacs:
-				if sacs.size() == cost:
+				if have >= cost and lane in battle.lanes_for(sel_cid, sacs):
 					await _place(lane)
 				else:
 					sacs.erase(u["uid"])
 					_refresh()
 				return
 			if not u.is_empty():
-				if sacs.size() < cost:
+				if have < battle.max_cost(c):
 					sacs.append(u["uid"])
 					_refresh()
 				elif cost == 0:
-					_say("Ô này đang có sinh vật. Thẻ miễn phí cần ô trống.")
+					_say("Ô này đang có sinh vật. Thẻ không hiến tế cần ô trống.")
 				else:
-					_say("Đã đủ %d vật hiến tế. Nhấp lại một vật để bỏ chọn." % cost)
+					_say("Đã đủ %d máu. Nhấp lại một vật để bỏ chọn." % cost)
 				return
-			if sacs.size() < cost:
-				_say("Cần chọn đủ %d vật hiến tế trước (đang có %d)." % [cost, sacs.size()])
+			if have < cost:
+				_say("Cần đủ %d máu hiến tế trước (đang có %d)." % [cost, have])
 				return
 			await _place(lane)
 		"move":
@@ -899,8 +1560,9 @@ func _try_select_move(u: Dictionary) -> void:
 ## Hỏi chuỗi lựa chọn truyền đặc tính / đột biến / ô, rồi chơi thẻ.
 func _place(lane: int) -> void:
 	var card := battle.find_card(sel_cid)
-	if not (lane in battle.valid_lanes(sacs)):
-		_say("Không đặt được ở đây: vật hiến tế phải đứng ở ô này hoặc kề nó, và ô phải trống hoặc của vật hiến tế.")
+	var why: String = battle.validate_play(sel_cid, lane, sacs, {})
+	if why != "":
+		_say("Không đặt được ở đây: " + why)
 		return
 	busy = true
 	var tr: Dictionary = {}
@@ -908,9 +1570,9 @@ func _place(lane: int) -> void:
 	if not opts.is_empty():
 		var choices: Array = []
 		for t in opts:
-			choices.append({"id": t, "label": "Truyền %s — %s" % [Defs.tname(t), Defs.TRAITS[t]["text"]]})
-		choices.append({"id": "__none", "label": "Không truyền đặc tính"})
-		var pick: String = await ask("Truyền đặc tính", "Truyền tối đa một đặc tính bẩm sinh của vật hiến tế có dấu sang %s." % Defs.cname(card["id"]), choices, "transfer")
+			choices.append({"id": t, "label": Defs.tname(t), "desc": Defs.TRAITS[t]["text"], "icon": "✦", "col": Color(0.65, 0.5, 0.9)})
+		choices.append({"id": "__none", "label": "Không truyền", "icon": "→", "col": Color(0.45, 0.45, 0.5)})
+		var pick: String = await ask("Truyền đặc tính → %s" % Defs.cname(card["id"]), "", choices, "transfer")
 		if pick == "__cancel":
 			busy = false
 			_refresh()
@@ -919,17 +1581,30 @@ func _place(lane: int) -> void:
 			var plan: Dictionary = battle.transfer_plan(card, pick)
 			tr = {"trait": pick, "mutate": false, "slot": -1}
 			if plan["mutation"]:
-				var ans: String = await ask("Đột biến!", "%s + %s → %s: %s" % [Defs.tname(pick), Defs.tname(plan["partner"]), Defs.tname(Defs.MUTATION_ID), Defs.TRAITS[Defs.MUTATION_ID]["text"]],
-					[{"id": "accept", "label": "Chấp nhận đột biến (cặp đặc tính bị tiêu thụ, đột biến chiếm 1 ô)"},
-					 {"id": "decline", "label": "Từ chối: truyền như thường"}], "mutation")
+				var mopts: Array = []
+				for m in plan["mut_options"]:
+					var mp: Dictionary = battle.transfer_plan(card, pick, m)
+					mopts.append({"id": "m:" + m, "label": Defs.tname(m), "desc": "%s + %s · %s" % [Defs.tname(pick), Defs.tname(mp["partner"]), Defs.TRAITS[m]["text"]],
+						"icon": "✦", "col": Color(0.95, 0.4, 0.65)})
+				mopts.append({"id": "decline", "label": "Truyền thường", "icon": "→", "col": Color(0.45, 0.45, 0.5)})
+				var ans: String = await ask("Đột biến!", "[color=#aaa]Cặp đặc tính hòa làm một, giữ vĩnh viễn.[/color]", mopts, "mutation")
 				if ans == "__cancel":
 					busy = false
 					_refresh()
 					return
-				if ans == "accept":
+				if ans.begins_with("m:"):
+					var mid := ans.substr(2)
+					plan = battle.transfer_plan(card, pick, mid)
 					tr["mutate"] = true
+					tr["mut"] = mid
+					var pk: String = await _ask_pact(Defs.cname(card["id"]), mid)
+					if pk == "__cancel":
+						busy = false
+						_refresh()
+						return
+					tr["pact"] = pk
 					if plan["mut_slot"] < 0:
-						var sl := await _ask_slot(card, "Chọn ô để Huyết Độc thay thế", false)
+						var sl := await _ask_slot(card, "Chọn ô để %s thay thế" % Defs.tname(mid), false)
 						if sl == -9:
 							busy = false
 							_refresh()
@@ -957,6 +1632,17 @@ func _place(lane: int) -> void:
 		return
 	_apply(res["events"])
 
+## Hỏi khế ước cho đột biến / tiến hoá `mut`.
+func _ask_pact(who: String, mut: String, cancellable := true) -> String:
+	var opts: Array = []
+	var desc := {"mau": "+1 máu hiến tế", "xac": "-1⚔  -1♥",
+		"nghi_le": String(Defs.MUTATIONS.get(mut, {}).get("rite_text", "")) + " (thiếu: +2)"}
+	var icon := {"mau": "+1", "xac": "-1", "nghi_le": "✦"}
+	var col := {"mau": Color(0.8, 0.25, 0.25), "xac": Color(0.6, 0.6, 0.65), "nghi_le": Color(0.75, 0.45, 0.85)}
+	for k in ["mau", "xac", "nghi_le"]:
+		opts.append({"id": k, "label": Defs.PACTS[k]["name"], "desc": desc[k], "icon": icon[k], "col": col[k]})
+	return await ask("Khế ước · %s nhận %s" % [who, Defs.tname(mut)], "[color=#aaa]Giữ vĩnh viễn, gỡ ở Lửa Trại.[/color]", opts, "pact", cancellable)
+
 func _ask_slot(card: Dictionary, title: String, allow_skip: bool) -> int:
 	var opts: Array = []
 	for i in 2:
@@ -981,29 +1667,181 @@ func _end_turn() -> void:
 # ------------------------------------------------------------------ hộp thoại
 
 ## options: [{id, label}]. Trả về id, hoặc "__cancel" nếu cancellable và người chơi huỷ.
-func ask(title: String, body: String, options: Array, kind: String = "", cancellable := true) -> String:
+## options: [{id, label, desc?, icon?, col?, card?, disabled?}]. Thẻ (card) vẽ như lá bài, còn lại là ô biểu tượng.
+## Trả về id, hoặc "__cancel" nếu cancellable và người chơi huỷ.
+func ask(title: String, body: String, options: Array, kind: String = "", cancellable := true, header: Control = null) -> String:
 	if selftest:
 		return _auto_answer(kind, options)
 	for ch in modal_box.get_children():
+		modal_box.remove_child(ch)
 		ch.queue_free()
-	var tl := _label(title, 22, Color(1, 0.85, 0.5))
-	modal_box.add_child(tl)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 16)
+	modal_box.add_child(head)
+	var tl := _txt(title, 24, Color(1, 0.85, 0.5), true)
+	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(tl)
+	if run != null and run.rogue and kind in ["reward", "shop", "camp", "event", "engrave", "pick", "deck"]:
+		head.add_child(_run_chips())
+	if header != null:
+		modal_box.add_child(header)
 	if body != "":
-		var bl := _label(body, 15, Color(0.9, 0.9, 0.9))
-		bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		bl.custom_minimum_size = Vector2(530, 0)
+		var bl := RichTextLabel.new()
+		bl.bbcode_enabled = true
+		bl.fit_content = true
+		bl.text = body
+		bl.custom_minimum_size = Vector2(900, 0)
+		bl.add_theme_font_size_override("normal_font_size", 15)
+		bl.add_theme_font_size_override("bold_font_size", 15)
+		if body.length() > 400:
+			bl.fit_content = false
+			bl.custom_minimum_size = Vector2(900, 440)
 		modal_box.add_child(bl)
+	if kind == "map":
+		modal.visible = true
+		await modal_done
+		return _modal_result
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 12)
+	flow.add_theme_constant_override("v_separation", 12)
+	flow.custom_minimum_size = Vector2(900, 0)
+	var n_cards := 0
 	for o in options:
-		var b := _button(o["label"], _modal_pick.bind(o["id"]))
-		b.custom_minimum_size = Vector2(530, 40)
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		modal_box.add_child(b)
+		if o.has("card"):
+			n_cards += 1
+	if n_cards > 14 or options.size() > 15:
+		var sc := ScrollContainer.new()
+		sc.custom_minimum_size = Vector2(920, 470)
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		sc.add_child(flow)
+		modal_box.add_child(sc)
+	else:
+		modal_box.add_child(flow)
+	for o in options:
+		flow.add_child(_option_view(o))
 	if cancellable:
-		modal_box.add_child(_button("Huỷ", _modal_pick.bind("__cancel")))
+		var cb := _button("Đóng" if kind == "deck" else "Huỷ", _modal_pick.bind("__cancel"))
+		cb.custom_minimum_size = Vector2(120, 34)
+		cb.size_flags_horizontal = Control.SIZE_SHRINK_END
+		modal_box.add_child(cb)
 	modal.visible = true
 	await modal_done
 	return _modal_result
+
+## Chỉ số ván: thanh máu + Đồng Cổ + số thẻ.
+func _run_chips() -> Control:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	h.add_child(_txt("♥ %d/%d" % [run.hp_run, run.max_hp_run], 16, Color(1, 0.5, 0.5), true))
+	var bar := _hp_bar(Color(0.3, 0.6, 0.95))
+	bar.max_value = run.max_hp_run
+	bar.value = run.hp_run
+	h.add_child(bar)
+	h.add_child(_chip("Đồng %d" % run.coins, Color(0.75, 0.6, 0.2)))
+	h.add_child(_chip("Bài %d" % run.deck.size(), Color(0.4, 0.4, 0.5)))
+	return h
+
+func _chip(t: String, col: Color) -> Control:
+	var p := PanelContainer.new()
+	var s := _flat(col.darkened(0.55), col, 1, 4)
+	s.set_corner_radius_all(10)
+	s.content_margin_left = 10
+	s.content_margin_right = 10
+	p.add_theme_stylebox_override("panel", s)
+	p.add_child(_txt(t, 14, col.lightened(0.4), true))
+	return p
+
+## Biểu tượng tròn có ký tự.
+func _icon(glyph: String, col: Color, sz: float) -> Control:
+	var p := PanelContainer.new()
+	var s := _flat(col.darkened(0.35), col.lightened(0.3), 2, 0)
+	s.set_corner_radius_all(int(sz / 2))
+	p.add_theme_stylebox_override("panel", s)
+	p.custom_minimum_size = Vector2(sz, sz)
+	var l := _txt(glyph, int(sz * 0.42), Color.WHITE, true, HORIZONTAL_ALIGNMENT_CENTER)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	p.add_child(l)
+	return p
+
+func _option_view(o: Dictionary) -> Control:
+	var dis: bool = o.get("disabled", false)
+	if o.has("card"):
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 3)
+		var p := _block(CARD * 1.15)
+		_fill_card(p, o["card"], not dis or o["id"] == "x", false)
+		v.add_child(p)
+		if String(o.get("label", "")) != "":
+			var l := _txt(o["label"], 13, Color(1, 0.85, 0.5) if not dis else Color(0.6, 0.6, 0.6), true, HORIZONTAL_ALIGNMENT_CENTER)
+			l.custom_minimum_size = Vector2(CARD.x * 1.15, 0)
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			v.add_child(l)
+		p.tooltip_text = _card_tip(o["card"])
+		if not dis:
+			p.gui_input.connect(_opt_input.bind(o["id"]))
+			p.mouse_entered.connect(_card_lift.bind(p, true))
+			p.mouse_exited.connect(_card_lift.bind(p, false))
+		return v
+	var col: Color = o.get("col", Color(0.45, 0.45, 0.55))
+	var t := PanelContainer.new()
+	t.custom_minimum_size = Vector2(210, 84)
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	t.mouse_filter = Control.MOUSE_FILTER_STOP
+	_style(t, col.darkened(0.6) if not dis else Color(0.13, 0.13, 0.14), col if not dis else Color(0.3, 0.3, 0.3), 2, 8)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	t.add_child(h)
+	if o.has("icon"):
+		var ic := _icon(o["icon"], col if not dis else Color(0.35, 0.35, 0.35), 48)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(ic)
+	var v2 := VBoxContainer.new()
+	v2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v2.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_child(v2)
+	var lb := _txt(o.get("label", ""), 15, Color.WHITE if not dis else Color(0.55, 0.55, 0.55), true)
+	lb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lb.custom_minimum_size = Vector2(130, 0)
+	v2.add_child(lb)
+	if String(o.get("desc", "")) != "":
+		var dl := _txt(o["desc"], 12, Color(0.8, 0.8, 0.85) if not dis else Color(0.5, 0.5, 0.5))
+		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		dl.custom_minimum_size = Vector2(130, 0)
+		v2.add_child(dl)
+	_ignore_mouse(h)
+	if not dis:
+		t.gui_input.connect(_opt_input.bind(o["id"]))
+		t.mouse_entered.connect(func(): t.modulate = Color(1.25, 1.25, 1.25))
+		t.mouse_exited.connect(func(): t.modulate = Color.WHITE)
+	return t
+
+func _opt_input(e: InputEvent, id: String) -> void:
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		_modal_pick(id)
+	elif e is InputEventScreenTouch and e.pressed:
+		_modal_pick(id)
+
+## Chú thích khi rê chuột lên thẻ trong hộp thoại.
+func _card_tip(c: Dictionary) -> String:
+	if Defs.is_spell(c["id"]):
+		return "%s (phép)\n%s" % [Defs.cname(c["id"]), Defs.SPELLS[c["id"]]["text"]]
+	var d: Dictionary = Defs.CREATURES[c["id"]]
+	var lines: Array = [d["name"]]
+	for t in d["innate"]:
+		lines.append("%s: %s" % [Defs.tname(t), Defs.TRAITS[t]["text"]])
+	for t in c.get("slots", []):
+		if t != "":
+			lines.append("+%s: %s" % [Defs.tname(t), Defs.TRAITS[t]["text"]])
+	var st: String = Battle.STYLE.get(c["id"], "")
+	if st != "":
+		lines.append(Battle.STYLE_TEXT[st])
+	return "\n".join(lines)
+
+func _set_info(art_id: String, text: String) -> void:
+	var tex: Texture2D = _art(art_id) if art_id != "" else null
+	info_art.texture = tex
+	info_art.visible = tex != null
+	info_l.text = text
 
 func _modal_pick(id: String) -> void:
 	_modal_result = id
@@ -1024,6 +1862,8 @@ func _apply(events: Array) -> void:
 		_refresh()
 		if battle.phase == "over":
 			_battle_over()
+		else:
+			await _resolve_pacts()
 		return
 	var was_busy := busy
 	busy = true
@@ -1045,6 +1885,26 @@ func _apply(events: Array) -> void:
 	if battle.phase == "over":
 		await _wait(0.5)
 		_battle_over()
+	else:
+		await _resolve_pacts()
+
+## Sinh vật vừa tiến hoá: hỏi khế ước (bắt buộc chọn).
+func _resolve_pacts() -> void:
+	while not battle.pending_pacts.is_empty():
+		var uid: int = battle.pending_pacts[0]
+		var u := battle.unit(uid)
+		var was := busy
+		busy = true
+		var k: String = await _ask_pact(Defs.cname(u.get("id", "")) + " (tiến hoá)", String(u.get("pact_pending", "")), false)
+		busy = was
+		var r: Dictionary = battle.choose_pact(uid, k)
+		if not r["ok"]:
+			battle.pending_pacts.erase(uid)
+		for e in r["events"]:
+			var t := _describe(e)
+			if t != "":
+				_log(t)
+		_refresh()
 
 # ---- mô hình hiển thị
 
@@ -1065,7 +1925,8 @@ func _snapshot() -> Dictionary:
 	for c in battle.hand:
 		hand_ids.append(c["cid"])
 	return {"board": battle.board.duplicate(true), "units": us, "hp": battle.hp.duplicate(),
-		"queue": battle.queue.duplicate(true), "hand": hand_ids, "marks": battle.marks.duplicate()}
+		"queue": battle.queue.duplicate(true), "hand": hand_ids, "marks": battle.marks.duplicate(),
+		"tiles": battle.tiles.duplicate(true)}
 
 func _vu(side: int, lane: int) -> Dictionary:
 	if _view.is_empty():
@@ -1111,7 +1972,7 @@ func _side_of(uid: int) -> int:
 func _play(e: Dictionary) -> void:
 	match e["t"]:
 		"battle_start":
-			await _banner("Trận %d: %s" % [e["battle"] + 1, e["enemy"]], Color(1, 0.8, 0.5), 1.0)
+			await _banner("%s: %s" % [Defs.NODE_NAMES.get(run.node, "Trận"), e["enemy"]], Color(1, 0.8, 0.5), 1.0)
 		"turn_start":
 			await _banner("Lượt của bạn" if e["side"] == Battle.P else "Lượt địch",
 				Color(0.6, 0.85, 1) if e["side"] == Battle.P else Color(1, 0.6, 0.55), 0.5, "q", false)
@@ -1177,6 +2038,73 @@ func _play(e: Dictionary) -> void:
 		"attack_skipped":
 			_float(_cell(e["side"], e["lane"]), "choáng", Color(1, 0.9, 0.4))
 			await _wait(0.3)
+		"attack_walled":
+			_float(_cell(e["side"], e["lane"]), "Cột Đá chặn", Color(0.8, 0.8, 0.85))
+			await _wait(0.3)
+		"candle_out":
+			if _view.has("tiles") and _view["tiles"].has(e["lane"]):
+				_view["tiles"][e["lane"]]["lit"] = false
+			_refresh()
+			_float(_cell(e["side"], e["lane"]), "nến tắt", Color(1, 0.8, 0.4))
+			await _wait(0.25)
+		"redirect":
+			_float(_cell(e["side"], e["lane"]), "che chắn!", Color(0.6, 0.9, 1))
+			await _shake(_cell(e["side"], e["lane"]), 3.0)
+		"absorb", "root":
+			_v_put(e["unit"])
+			_refresh()
+			var c := _cell(e["side"], e["lane"])
+			_float(c, "hấp thụ +1 ⚔" if e["t"] == "absorb" else "bén rễ +1 ♥", Color(0.7, 1, 0.6))
+			await _pop(c, 0.9)
+		"explode":
+			_float(_cell(e["side"], e["lane"]), "NỔ XÁC!", Color(1, 0.5, 0.2), 22)
+			await _wait(0.2)
+		"return_hand":
+			_float(_cell(e["side"], e["lane"]), "chín mạng: về tay", Color(0.85, 0.75, 1))
+			await _wait(0.2)
+		"tile_new", "candle_lit":
+			if not _view.has("tiles"):
+				_view["tiles"] = {}
+			_view["tiles"][e["lane"]] = e.get("tile", {"id": "nen", "lit": true})
+			_refresh()
+			var c := _cell(0, e["lane"])
+			_float(c, Defs.tile_def(e.get("id", "nen"))["name"], Color(1, 0.85, 0.5))
+			_flash(c, Color(1.6, 1.4, 0.8))
+			await _wait(0.25)
+		"tile_gone":
+			if _view.has("tiles"):
+				_view["tiles"].erase(e["lane"])
+			_refresh()
+		"pillar_grow":
+			if not _view.has("tiles"):
+				_view["tiles"] = {}
+			_view["tiles"][e["lane"]] = {"id": "cot_da", "lit": true}
+			_refresh()
+			_float(_cell(0, e["lane"]), "rễ mọc!", Color(0.85, 0.65, 0.4))
+			await _shake(_cell(0, e["lane"]), 4.0)
+		"flood_warn", "flood", "flood_end", "root_warn", "reshuffle":
+			_refresh()
+		"boss_intent":
+			_refresh()
+			await _banner("Trùm chuẩn bị kỹ năng!", Color(1, 0.5, 0.8), 0.6, "q", false)
+		"boss_skill":
+			await _banner(Defs.BOSSES.get(battle.boss.get("id", ""), {}).get("skill_text", "Kỹ năng trùm").split(":")[0], Color(1, 0.4, 0.7), 0.6)
+		"pact", "shield_up", "temp_mark":
+			if e.has("unit"):
+				_v_put(e["unit"])
+			_refresh()
+			var c := _cell(e["side"], e["lane"])
+			_float(c, {"pact": "khế ước", "shield_up": "mai hồi", "temp_mark": "khắc dấu"}[e["t"]], Color(1, 0.7, 0.9))
+			await _wait(0.2)
+		"swap":
+			_v_remove(Battle.P, e["cb"], e["a"])
+			_v_remove(Battle.P, e["ca"], e["b"])
+			_v_put(e["ua"])
+			_v_put(e["ub"])
+			_refresh()
+			await _pop(_cell(0, e["ca"]), 0.8)
+		"cast":
+			await _banner(Defs.cname(e["id"]), Color(0.6, 1, 0.7), 0.4, "q", false)
 		"blocked":
 			_float(_cell(e["side"], e["lane"]), "CHẶN!", Color(0.5, 0.9, 1))
 			await _shake(_cell(e["side"], e["lane"]), 4.0)
@@ -1419,7 +2347,39 @@ func _cell_name(c: int) -> String:
 func _describe(e: Dictionary) -> String:
 	match e["t"]:
 		"battle_start":
-			return "[b]=== Trận %d: %s ===[/b]" % [e["battle"] + 1, e["enemy"]]
+			return "[b]=== %s: %s ===[/b]" % [Defs.NODE_NAMES.get(run.node, "Trận"), e["enemy"]]
+		"cast":
+			return "Tung [color=#9f9]%s[/color]" % Defs.cname(e["id"])
+		"tile_new":
+			return "  [color=#fc6]%s xuất hiện ở %s[/color]" % [Defs.tile_def(e["id"])["name"], _cell_name(e["lane"])]
+		"candle_lit":
+			return "  [color=#fc6]Nến cháy ở %s[/color]" % _cell_name(e["lane"])
+		"tile_gone":
+			return "  %s ở %s hết hạn" % [Defs.tile_def(e["id"])["name"], _cell_name(e["lane"])]
+		"flood_warn":
+			return "[color=#8cf]Nước sắp ngập %s[/color]" % ROW_NAMES[e["row"]].to_lower()
+		"flood":
+			return "[color=#8cf]Nước ngập %s[/color]" % ROW_NAMES[e["row"]].to_lower()
+		"flood_end":
+			return "[color=#8cf]Nước rút[/color]"
+		"root_warn":
+			return "[color=#ca8]Rễ sắp mọc ở %s[/color]" % _cell_name(e["lane"])
+		"pillar_grow":
+			return "[color=#ca8]Cột Đá mọc ở %s[/color]" % _cell_name(e["lane"])
+		"boss_intent":
+			return "[color=#f8c]Trùm chuẩn bị: %s[/color]" % String(e["intent"]["kind"])
+		"boss_skill":
+			return "[color=#f8c]Trùm dùng kỹ năng[/color]"
+		"pact":
+			return "  [color=#f9c]%s nhận %s[/color]" % [_uname(e["uid"]), Defs.PACTS[e["kind"]]["name"]]
+		"swap":
+			return "  %s đổi chỗ với %s" % [_uname(e["a"]), _uname(e["b"])]
+		"temp_mark":
+			return "  %s được khắc Dấu tạm" % _uname(e["uid"])
+		"shield_up":
+			return "  %s hồi Mai Cứng" % _uname(e["uid"])
+		"reshuffle":
+			return "  Trộn lại chồng bỏ vào bộ bài"
 		"turn_start":
 			if e["side"] == Battle.P:
 				return "[b]— Lượt %d: bạn —[/b]" % e["turn"]
@@ -1450,6 +2410,20 @@ func _describe(e: Dictionary) -> String:
 			return "%s (%s) đánh %s%s" % [_uname(e["uid"]), _cell_name(e["lane"]), _uname(e["target_uid"]), " (yểm trợ +1)" if e.get("support", 0) > 0 else ""]
 		"attack_skipped":
 			return "%s bị choáng, bỏ lượt đánh" % _uname(e["uid"])
+		"attack_walled":
+			return "%s bị Cột Đá chặn đòn" % _uname(e["uid"])
+		"candle_out":
+			return "  [color=#fc6]Nến ở %s tắt[/color]" % _cell_name(e["lane"])
+		"redirect":
+			return "  %s che chắn cho %s" % [_uname(e["uid"]), _uname(e["from_uid"])]
+		"absorb":
+			return "  %s Hấp Thụ: +1 công" % _uname(e["uid"])
+		"root":
+			return "  %s Bén Rễ: +1 máu tối đa" % _uname(e["uid"])
+		"explode":
+			return "  %s Nổ Xác" % _sname(battle.unit(e["uid"]).get("id", ""), e["side"])
+		"return_hand":
+			return "  %s về tay (Chín Mạng, máu tối đa -%d)" % [_sname(e["id"], Battle.P), e["hp_loss"]]
 		"blocked":
 			return "  %s chặn đòn (Mai Cứng)" % _uname(e["uid"])
 		"damage":
@@ -1457,6 +2431,11 @@ func _describe(e: Dictionary) -> String:
 			match e["kind"]:
 				"poison": why = " (độc)"
 				"moon": why = " (Trăng Máu)"
+				"huyet_gia": why = " (Huyết Giá)"
+				"no_xac": why = " (Nổ Xác)"
+				"flood": why = " (nước ngập)"
+				"bui_gai": why = " (Bụi Gai)"
+				"boss": why = " (trùm)"
 			if e["target"] == "summoner":
 				return "  %s -%d ♥ → còn %d%s" % [_who(e["side"]), e["amount"], e["hp"], why]
 			return "  %s -%d → còn %d%s" % [_uname(e["uid"]), e["amount"], e["hp"], why]
@@ -1485,6 +2464,8 @@ func _describe(e: Dictionary) -> String:
 			return "[color=#fd6]TIẾN HOÁ: %s → %s[/color]" % [Defs.cname(e["from"]), Defs.cname(e["to"])]
 		"moon":
 			return "[color=#f66]Trăng Máu[/color]"
+		"army_wiped":
+			return "[color=#fd6]Địch hết quân![/color]"
 		"battle_end":
 			return "[b]=== %s thắng trận ===[/b]" % _who(e["winner"])
 	return ""
@@ -1494,6 +2475,22 @@ func _describe(e: Dictionary) -> String:
 func _battle_over() -> void:
 	busy = true
 	var r := run.end_battle(battle)
+	if run.rogue:
+		busy = false
+		if r == "lost":
+			var a3: String = await ask("Thua trận", "Seed %d · %s" % [seed_value, _run_line()],
+				[{"id": "retry", "label": "Chơi lại trận này"}, {"id": "new", "label": "Ván mới"}], "end", false)
+			if selftest:
+				_selftest_result = "lost"
+				return
+			if a3 == "retry":
+				run.restore_pre_battle()
+				_start_battle()
+			else:
+				_new_run(randi() % 90000 + 1)
+			return
+		_flow()
+		return
 	if r == "keep":
 		if run.survivors.is_empty():
 			run.skip_keep()
@@ -1515,7 +2512,9 @@ func _battle_over() -> void:
 			var rw: Dictionary = run.rewards[i]
 			if rw["kind"] == "card":
 				var d: Dictionary = Defs.CREATURES[rw["id"]]
-				ropts.append({"id": str(i), "label": "Thẻ %s · hiến tế %d · %d/%d · %s" % [d["name"], d["cost"], d["atk"], d["hp"], _traits_line(d["innate"], [])]})
+				var hcr := Defs.hp_cost(rw["id"])
+				var pr := ("Huyết Giá %d ♥" % hcr) if hcr > 0 else ("hiến tế %d" % d["cost"])
+				ropts.append({"id": str(i), "label": "Thẻ %s · %s · %d/%d · %s" % [d["name"], pr, d["atk"], d["hp"], _traits_line(d["innate"], [])]})
 			else:
 				ropts.append({"id": str(i), "label": "+%d Đồng Cổ" % rw["amount"]})
 		var pick: String = await ask("Phần thưởng", "Chọn một phần thưởng.", ropts, "reward", false)
@@ -1545,20 +2544,33 @@ func _auto_answer(kind: String, options: Array) -> String:
 			var tr: Dictionary = _plan.get("transfer", {})
 			return "__none" if tr.is_empty() else String(tr["trait"])
 		"mutation":
-			return "accept" if _plan.get("transfer", {}).get("mutate", false) else "decline"
+			var trm: Dictionary = _plan.get("transfer", {})
+			return ("m:" + String(trm.get("mut", ""))) if trm.get("mutate", false) else "decline"
+		"pact":
+			return String(_plan.get("transfer", {}).get("pact", "mau")) if _plan.get("transfer", {}).get("pact", "") != "" else "mau"
 		"slot":
 			return str(int(_plan.get("transfer", {}).get("slot", 0)))
 		"end":
 			return "stop"
+		"reward", "engrave", "map", "event":
+			return String(options[0]["id"])
+		"camp":
+			return "heal"
+		"shop":
+			return "leave"
 	return String(options[0]["id"])
 
 func _run_selftest() -> void:
 	var t0 := Time.get_ticks_msec()
 	var turns := 0
-	while _selftest_result == "" and turns < 120:
+	while _selftest_result == "" and turns < 400:
 		await get_tree().process_frame
-		if battle.phase != "player" or busy:
+		if battle == null or battle.phase != "player" or busy:
 			continue
+		if battle.can_draw:
+			_draw_pick(Bots.draw_kind(battle))
+			while busy:
+				await get_tree().process_frame
 		for step in 12:
 			while busy:
 				await get_tree().process_frame
@@ -1572,8 +2584,18 @@ func _run_selftest() -> void:
 				var from: int = battle.unit(best["uid"])["lane"]
 				click_cell(from)
 				click_cell(best["to"])
-				if not battle.moved:
+				if battle.unit(best["uid"])["lane"] != best["to"]:
 					_fail("UI không di chuyển được: %s" % str(best))
+					return
+			elif best["kind"] == "cast":
+				var hb := battle.hand.size()
+				await click_card(best["card"]["cid"])
+				for tc in best["targets"]:
+					await click_cell(tc)
+				for uid in best["sacs"]:
+					await click_cell(battle.unit(uid)["lane"])
+				if battle.hand.size() == hb:
+					_fail("UI không tung được phép: %s" % str(best))
 					return
 			else:
 				var hand_before := battle.hand.size()

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bld6fn84y586b"
-path="res://.godot/imported/doi_huyetdoc_doi_huyetdoc_emit512.png-f11158f7f872a23a75f5055060fe45ab.ctex"
+path.s3tc="res://.godot/imported/doi_huyetdoc_doi_huyetdoc_emit512.png-f11158f7f872a23a75f5055060fe45ab.s3tc.ctex"
+path.etc2="res://.godot/imported/doi_huyetdoc_doi_huyetdoc_emit512.png-f11158f7f872a23a75f5055060fe45ab.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c96e01642d1c44f3986cfb91d3bf8561"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/doi_huyetdoc_doi_huyetdoc_emit512.png"
-dest_files=["res://.godot/imported/doi_huyetdoc_doi_huyetdoc_emit512.png-f11158f7f872a23a75f5055060fe45ab.ctex"]
+dest_files=["res://.godot/imported/doi_huyetdoc_doi_huyetdoc_emit512.png-f11158f7f872a23a75f5055060fe45ab.s3tc.ctex", "res://.godot/imported/doi_huyetdoc_doi_huyetdoc_emit512.png-f11158f7f872a23a75f5055060fe45ab.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

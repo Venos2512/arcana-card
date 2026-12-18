@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dsy3ro1jt0rj2"
-path="res://.godot/imported/cho_muc_base_albedo.png-3072dd378ba96917aac180ce0e4834e9.ctex"
+path.s3tc="res://.godot/imported/cho_muc_base_albedo.png-3072dd378ba96917aac180ce0e4834e9.s3tc.ctex"
+path.etc2="res://.godot/imported/cho_muc_base_albedo.png-3072dd378ba96917aac180ce0e4834e9.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0573f2a3e019dc999f327de57557acd8"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/cho_muc_base_albedo.png"
-dest_files=["res://.godot/imported/cho_muc_base_albedo.png-3072dd378ba96917aac180ce0e4834e9.ctex"]
+dest_files=["res://.godot/imported/cho_muc_base_albedo.png-3072dd378ba96917aac180ce0e4834e9.s3tc.ctex", "res://.godot/imported/cho_muc_base_albedo.png-3072dd378ba96917aac180ce0e4834e9.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

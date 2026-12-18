@@ -17,34 +17,123 @@ static func _transfer_for(b, card: Dictionary, sacs: Array) -> Dictionary:
 		return {}
 	var t: String = opts[0]
 	var plan: Dictionary = b.transfer_plan(card, t)
-	var tr := {"trait": t, "mutate": plan["mutation"], "slot": -1}
+	var tr := {"trait": t, "mutate": plan["mutation"], "slot": -1, "mut": plan.get("mut_id", ""), "pact": "xac" if plan["mutation"] else ""}
 	if plan["mutation"] and plan["mut_slot"] < 0:
 		tr["slot"] = 0
 	elif not plan["mutation"] and plan["plain_slot"] < 0:
 		tr["slot"] = 0
 	return tr
 
+## Giới hạn để bot đủ nhanh cho mô phỏng (mỗi ứng viên tốn một lần preview).
+const MAX_SAC_POOL := 5
+const MAX_PER_CARD := 10
+
+## Vật hiến tế ứng viên: ưu tiên quân rẻ (Tín Đồ, token, yếu), tối đa MAX_SAC_POOL con.
+static func _sac_pool(b) -> Array:
+	var el: Array = b.eligible_sacrifices()
+	el.sort_custom(func(x, y):
+		var ux: Dictionary = b.unit(x)
+		var uy: Dictionary = b.unit(y)
+		return (ux["atk"] * 2 + ux["hp"] - b.sac_value(x) * 2) < (uy["atk"] * 2 + uy["hp"] - b.sac_value(y) * 2))
+	return el.slice(0, MAX_SAC_POOL)
+
 static func candidates(b) -> Array:
 	var out: Array = []
+	var pool := _sac_pool(b)
 	for c in b.hand:
 		if not b.can_play_card(c["cid"])["ok"]:
 			continue
 		var cost: int = b.card_cost(c)
-		for sacs in _combos(b.eligible_sacrifices(), cost):
+		if b.is_spell_card(c):
+			out.append_array(_spell_candidates(b, c))
+			continue
+		var top: int = b.max_cost(c) if b.has_method("max_cost") else cost
+		var sets: Array = [[]]
+		# Bàn Thờ / Hiến Thân cho 2 máu, Nghi Lễ có thể cần thêm: thử mọi cỡ từ 1 đến top vật, validate_play lọc
+		for k in range(1, mini(top, 4) + 1):
+			sets.append_array(_combos(pool, k))
+		var n := 0
+		for sacs in sets:
+			if n >= MAX_PER_CARD:
+				break
+			if cost > 0 and b.blood_of(sacs) < cost:
+				continue
 			for cell in b.valid_lanes(sacs):
 				var tr := _transfer_for(b, c, sacs)
 				if b.validate_play(c["cid"], cell, sacs, tr) == "":
 					out.append({"kind": "play", "card": c, "sacs": sacs, "lane": cell, "transfer": tr})
+					n += 1
+					if n >= MAX_PER_CARD:
+						break
 	if not b.moved:
 		for u in b.units_on(0):
 			for to in b.move_targets(u["uid"]):
 				out.append({"kind": "move", "uid": u["uid"], "to": to})
 	return out
 
+static func _spell_candidates(b, c: Dictionary) -> Array:
+	var out: Array = []
+	var need: int = Defs.SPELL_TARGETS.get(Defs.SPELLS[c["id"]]["target"], 0)
+	var tsets: Array = [[]]
+	if need >= 1:
+		tsets = []
+		for a in b.spell_targets(c, []):
+			if need == 1:
+				tsets.append([a])
+			else:
+				for a2 in b.spell_targets(c, [a]):
+					if a2 > a:
+						tsets.append([a, a2])
+	var cost: int = b.card_cost(c)
+	var ssets: Array = [[]]
+	if cost > 0:
+		ssets = []
+		for k in range(1, cost + 1):
+			ssets.append_array(_combos(_sac_pool(b), k))
+	for ts in tsets:
+		for ss in ssets:
+			if b.validate_cast(c["cid"], ts, ss) == "":
+				out.append({"kind": "cast", "card": c, "targets": ts, "sacs": ss})
+				if out.size() >= MAX_PER_CARD:
+					return out
+				break
+	return out
+
+const Defs = preload("res://core/defs.gd")
+
 static func apply(b, a: Dictionary) -> Dictionary:
 	if a["kind"] == "move":
 		return b.move_unit(a["uid"], a["to"])
+	if a["kind"] == "cast":
+		return b.cast_spell(a["card"]["cid"], a["targets"], a["sacs"])
 	return b.play_card(a["card"]["cid"], a["lane"], a["sacs"], a["transfer"])
+
+## Lựa chọn rút đầu lượt (draw_mode choose): ưu tiên rút bài; chỉ lấy Tín Đồ khi không còn vật hiến tế
+## mà tay không có thẻ nào ra được ngay (giá 0).
+static func draw_kind(b) -> String:
+	if b.deck.is_empty() and b.discard.is_empty():
+		return "tin_do"
+	if int(b.get("tin_left") if b.get("tin_left") != null else -1) == 0:
+		return "deck"
+	if b.units_on(0).size() >= 2:
+		return "deck"
+	var free := false
+	var needs_blood := false
+	for c in b.hand:
+		if b.card_cost(c) == 0:
+			free = true
+		else:
+			needs_blood = true
+	if b.units_on(0).is_empty() and needs_blood and not free:
+		return "tin_do"
+	return "deck"
+
+static func settle(b) -> void:
+	if b.get("can_draw") and b.can_draw and b.phase == "player":
+		b.draw_choice(draw_kind(b))
+	if b.get("pending_pacts") != null:
+		for uid in b.pending_pacts.duplicate():
+			b.choose_pact(uid, "mau")
 
 static func evaluate(b) -> float:
 	var pv: Dictionary = b.preview()
@@ -77,6 +166,7 @@ static func best_action(b) -> Dictionary:
 	return best
 
 static func play_turn(b) -> void:
+	settle(b)
 	for i in 12:
 		if b.is_over() or b.phase != "player":
 			return
@@ -84,6 +174,66 @@ static func play_turn(b) -> void:
 		if a.is_empty():
 			return
 		apply(b, a)
+
+## Chơi cả ván roguelike: ưu tiên Lửa Trại khi máu thấp, còn lại chọn nút đầu. Trả {ok, won, act, floor, err}.
+static func play_rogue(run, max_battles: int = 40) -> Dictionary:
+	var battles := 0
+	var guard := 0
+	while guard < 400:
+		guard += 1
+		match run.phase:
+			"map":
+				var ch: Array = run.choices()
+				var pick := 0
+				for i in ch.size():
+					if ch[i] == "camp" and run.hp_run * 2 < run.max_hp_run:
+						pick = i
+				run.choose_node(pick)
+			"battle":
+				if battles >= max_battles:
+					return {"ok": true, "won": false, "act": run.act, "floor": run.floor_i, "err": "dừng"}
+				battles += 1
+				var b = run.new_battle()
+				b.start()
+				var g := 0
+				while not b.is_over() and g < 40:
+					play_turn(b)
+					if b.is_over():
+						break
+					b.end_turn()
+					settle(b)
+					g += 1
+				if not b.is_over():
+					return {"ok": false, "won": false, "err": "quá 40 lượt", "act": run.act, "floor": run.floor_i}
+				run.end_battle(b)
+			"reward":
+				run.take_reward(0)
+			"engrave":
+				var cid := -1
+				for c in run.deck:
+					if not Defs.is_spell(c["id"]) and not c.get("marked", false):
+						cid = c["cid"]
+						break
+				run.engrave(cid)
+			"camp":
+				if run.hp_run < run.max_hp_run:
+					run.camp_heal()
+				else:
+					run.camp_upgrade(run.deck[0]["cid"])
+			"shop":
+				for i in run.stock.size():
+					run.shop_buy(i)
+				run.shop_leave()
+			"event":
+				var opts: Array = Defs.EVENTS[run.event_id]["options"]
+				run.event_choose(opts[opts.size() - 1]["id"])
+			"won":
+				return {"ok": true, "won": true, "act": run.act, "floor": run.floor_i}
+			"lost":
+				return {"ok": true, "won": false, "act": run.act, "floor": run.floor_i}
+			_:
+				return {"ok": false, "won": false, "err": "phase lạ " + run.phase}
+	return {"ok": false, "won": false, "err": "vòng lặp"}
 
 static func play_run(run) -> Dictionary:
 	for battle_i in 2:

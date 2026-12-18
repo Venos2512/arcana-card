@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ccwqdh2rcdknp"
-path="res://.godot/imported/rua_rua_alb1024.png-7969f07deccdd02c9895a3cc81cc3c54.ctex"
+path.s3tc="res://.godot/imported/rua_rua_alb1024.png-7969f07deccdd02c9895a3cc81cc3c54.s3tc.ctex"
+path.etc2="res://.godot/imported/rua_rua_alb1024.png-7969f07deccdd02c9895a3cc81cc3c54.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6c67ee92ea5eb225f3f0664e2367e814"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/rua_rua_alb1024.png"
-dest_files=["res://.godot/imported/rua_rua_alb1024.png-7969f07deccdd02c9895a3cc81cc3c54.ctex"]
+dest_files=["res://.godot/imported/rua_rua_alb1024.png-7969f07deccdd02c9895a3cc81cc3c54.s3tc.ctex", "res://.godot/imported/rua_rua_alb1024.png-7969f07deccdd02c9895a3cc81cc3c54.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

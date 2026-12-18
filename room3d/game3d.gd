@@ -30,7 +30,7 @@ var _hover_key := ""
 
 ## Camera angles: [name, position, look-at point, fov]. Buttons at the bottom right, keys 1/2/3.
 const CAM_VIEWS := [
-	["Mặc định", Vector3(0, 7.7, 6.35), Vector3(0, 1.0, -1.45), 30.0],
+	["Mặc định", Vector3(0, 11.2, 10.4), Vector3(0, 1.0, -1.45), 20.0],
 	["Từ trên", Vector3(0, 9.3, -0.55), Vector3(0, 1.0, -1.25), 55.0],
 	["Cận cảnh", Vector3(0, 4.4, 2.5), Vector3(0, 1.0, -1.45), 56.0],
 ]

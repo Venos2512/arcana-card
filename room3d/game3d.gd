@@ -30,7 +30,7 @@ var _hover_key := ""
 
 ## Camera angles: [name, position, look-at point, fov]. Buttons at the bottom right, keys 1/2/3.
 const CAM_VIEWS := [
-	["Ngồi bàn", Vector3(0, 3.6, 5.0), Vector3(0, 1.0, -1.6), 55.0],
+	["Mặc định", Vector3(0, 7.7, 6.35), Vector3(0, 1.0, -1.45), 30.0],
 	["Từ trên", Vector3(0, 9.3, -0.55), Vector3(0, 1.0, -1.25), 55.0],
 	["Cận cảnh", Vector3(0, 4.4, 2.5), Vector3(0, 1.0, -1.45), 56.0],
 ]
@@ -192,18 +192,23 @@ func set_cam_view(i: int, instant := false) -> void:
 	if instant:
 		cam.global_transform = to
 		cam.fov = v[3]
-		_set_roof(v[1].y < ROOF_Y)
+		_cutaway(v[1])
 		return
-	if v[1].y < ROOF_Y:
-		_set_roof(true)
+	_cutaway(v[1])
 	var from := cam.global_transform
 	var fov0 := cam.fov
 	_cam_tw = create_tween()
 	_cam_tw.tween_method(func(t: float):
 		cam.global_transform = from.interpolate_with(to, t)
 		cam.fov = lerpf(fov0, v[3], t), 0.0, 1.0, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	if v[1].y >= ROOF_Y:
-		_set_roof(false)
+
+## Cameras outside the room look through it: hide the roof (above ROOF_Y) and the south wall (behind SOUTH_Z).
+const SOUTH_Z := 5.6
+func _cutaway(cam_pos: Vector3) -> void:
+	_set_roof(cam_pos.y < ROOF_Y)
+	for path in ["Props/Architecture/Wall_South", "Props/Architecture/Pillar_SE", "Props/Architecture/Pillar_SW", "Props/Roots/Vine_3"]:
+		if room.has_node(path):
+			(room.get_node(path) as Node3D).visible = cam_pos.z < SOUTH_Z
 
 ## Top-down view looks from above the ceiling: hide the ceiling, beams and hanging roots while it is active.
 func _set_roof(on: bool) -> void:
@@ -250,6 +255,7 @@ func _setup_room() -> void:
 	hand_root = Node3D.new()
 	hand_root.name = "HandFan"
 	room.get_node("PlayerCamera").add_child(hand_root)
+	set_cam_view.call_deferred(0, true)
 
 func _add_picker(parent: Node3D, sz: Vector3, pick: Dictionary) -> StaticBody3D:
 	var body := StaticBody3D.new()
@@ -513,17 +519,53 @@ const HAND_Y := -0.86         # height of the fan (camera space)
 const HAND_ROLL := 7.0        # degrees of lean per card away from the middle
 const HAND_SCALE := 0.62
 
+const HAND_REF_FOV := 55.0     # the fan keeps the same on-screen size at any camera FOV
+const DRAW_TIME := 0.38
+const PLAY_TIME := 0.32
+const MOVE_TIME := 0.14
+
+var hand_cards := {}           # cid -> Node3D, persistent so cards can be animated between refreshes
+var _hand_battle = null
+var _played_to := {}           # cid -> world position a card that was just played flies to
+
+## hand_root sits HAND_DIST in front of the camera and is scaled with tan(fov / 2), so a narrow
+## FOV (e.g. the default 30) does not blow the cards up.
+func _process(_delta: float) -> void:
+	if hand_root == null:
+		return
+	var cam := hand_root.get_parent() as Camera3D
+	hand_root.position = Vector3(0, 0, -HAND_DIST)
+	hand_root.scale = Vector3.ONE * (tan(deg_to_rad(cam.fov) * 0.5) / tan(deg_to_rad(HAND_REF_FOV) * 0.5))
+
+func _tween_card(node: Node3D, target: Transform3D, dur: float, delay := 0.0) -> void:
+	var old = node.get_meta("tw") if node.has_meta("tw") else null
+	if old is Tween and (old as Tween).is_valid():
+		(old as Tween).kill()
+	if delay <= 0.0 and node.transform.is_equal_approx(target):
+		return
+	var tw := create_tween()
+	if delay > 0.0:
+		tw.tween_interval(delay)
+	tw.tween_property(node, "transform", target, dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	node.set_meta("tw", tw)
+
+## Animations: a drawn card flies from its deck into the fan, a played card flies from the hand to
+## its target cell, and the fan re-lays out smoothly on hover / select / draw / play.
 func _draw_hand() -> void:
-	for ch in hand_root.get_children():
-		ch.queue_free()
+	if _hand_battle != battle:
+		for k in hand_cards:
+			(hand_cards[k] as Node).queue_free()
+		hand_cards.clear()
+		_hand_battle = battle
 	var hand: Array = battle.hand
 	var n := hand.size()
-	if n == 0:
-		return
-	var spacing := minf(0.24, 2.0 / float(n))
+	var present := {}
+	var spacing := minf(0.24, 2.0 / float(maxi(n, 1)))
+	var new_i := 0
 	for i in n:
 		var c: Dictionary = hand[i]
 		var cid: int = c["cid"]
+		present[cid] = true
 		var tt := float(i) - (n - 1) * 0.5
 		var selected := (state == "card" or state == "spell") and sel_cid == cid
 		var hovered := _hover_key == "card:%d" % cid
@@ -531,10 +573,32 @@ func _draw_hand() -> void:
 		var lift := 0.3 if hovered else (0.2 if selected else 0.0)
 		var roll := 0.0 if (hovered or selected) else -tt * HAND_ROLL
 		var sc := HAND_SCALE * (1.2 if hovered else 1.0)
+		var target := Transform3D(
+			Basis(Vector3(0, 0, 1), deg_to_rad(roll)) * Basis(Vector3(1, 0, 0), deg_to_rad(80.0)) * Basis.from_scale(Vector3.ONE * sc),
+			Vector3(tt * spacing, HAND_Y - 0.012 * tt * tt + lift, i * 0.012 + (0.15 if hovered else 0.0)))
+		var holder: Node3D = hand_cards.get(cid)
+		var is_new := holder == null
+		if is_new:
+			holder = Node3D.new()
+			hand_root.add_child(holder)
+			hand_cards[cid] = holder
+			# start small at the deck it came from
+			var from_deck: Node3D = deck_nodes["acolyte" if c["id"] == "acolyte" else "deck"]
+			holder.transform = Transform3D(Basis(Vector3(1, 0, 0), deg_to_rad(80.0)) * Basis.from_scale(Vector3.ONE * 0.15),
+				hand_root.to_local(from_deck.global_position))
+		# the face is rebuilt every refresh (playable / selected state changes); the holder keeps its animation
+		var old_face := holder.get_node_or_null("Face")
+		if old_face != null:
+			holder.remove_child(old_face)
+			old_face.queue_free()
 		var root := Node3D.new()
-		root.position = Vector3(tt * spacing, HAND_Y - 0.012 * tt * tt + lift, -HAND_DIST + i * 0.012 + (0.15 if hovered else 0.0))
-		root.basis = Basis(Vector3(0, 0, 1), deg_to_rad(roll)) * Basis(Vector3(1, 0, 0), deg_to_rad(80.0)) * Basis.from_scale(Vector3.ONE * sc)
-		hand_root.add_child(root)
+		root.name = "Face"
+		holder.add_child(root)
+		if is_new:
+			_tween_card(holder, target, DRAW_TIME, new_i * 0.09)
+			new_i += 1
+		else:
+			_tween_card(holder, target, MOVE_TIME)
 		var spell := Defs.is_spell(c["id"])
 		var col := C_SPELL if spell else (C_CARD if c["id"] != "acolyte" else C_CARD_TOKEN)
 		if not playable:
@@ -554,6 +618,29 @@ func _draw_hand() -> void:
 		if spell:
 			root.add_child(_face_text(String(Defs.SPELLS[c["id"]]["text"]), 14, ink, Vector3(0, 0.013, -0.02)))
 		_add_picker(root, Vector3(CARD3D.x, 0.03, CARD3D.z), {"kind": "card", "cid": cid})
+	# cards that left the hand: fly to the cell they were played on, otherwise shrink away
+	for cid in hand_cards.keys():
+		if present.has(cid):
+			continue
+		var node: Node3D = hand_cards[cid]
+		hand_cards.erase(cid)
+		var old = node.get_meta("tw") if node.has_meta("tw") else null
+		if old is Tween and (old as Tween).is_valid():
+			(old as Tween).kill()
+		var g := node.global_transform
+		hand_root.remove_child(node)
+		room.add_child(node)
+		node.global_transform = g
+		var tw := create_tween()
+		if _played_to.has(cid):
+			var to: Vector3 = _played_to[cid]
+			var flat := Transform3D(Basis.from_scale(Vector3.ONE * 1.4), to + Vector3(0, 0.08, 0))
+			tw.tween_property(node, "global_transform", flat, PLAY_TIME).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+			tw.tween_property(node, "scale", Vector3.ONE * 0.01, 0.12)
+		else:
+			tw.tween_property(node, "scale", Vector3.ONE * 0.01, 0.2)
+		tw.tween_callback(node.queue_free)
+	_played_to.clear()
 
 ## Text printed on the face of a hand card (wraps inside the card width).
 func _face_text(text: String, fsize: int, col: Color, pos: Vector3) -> Label3D:
@@ -585,6 +672,12 @@ func _apply(events: Array) -> void:
 		var t := _describe(e)
 		if t != "":
 			_log(t)
+		# where a played card flies to (hand animation)
+		if e["t"] == "play":
+			_played_to[int(e["cid"])] = cell_nodes[int(e["lane"])].global_position
+		elif e["t"] == "cast":
+			var tg: Array = e.get("targets", [])
+			_played_to[int(e["cid"])] = cell_nodes[int(tg[0])].global_position if not tg.is_empty() else room.get_node("Board/Board_Frame").global_position
 	_view = {}
 	var was_busy := busy
 	busy = true

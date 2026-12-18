@@ -93,7 +93,7 @@ func _ready() -> void:
 		room.set_title_mode(true)
 		cam.fov = Room.TITLE_CAMERA_FOV
 		cam.global_transform = room.title_camera_transform(float(args["title"]))
-	if args.has("soi"):
+	if args.has("wolf"):
 		var g: PackedScene = load("res://assets/models/soi.glb")
 		for spec in [[0, 1], [1, 2]]:
 			var n: Node3D = g.instantiate()

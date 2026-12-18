@@ -316,6 +316,7 @@ var _tex_cache := {}
 var _bold: Font
 
 func _art(id: String, mutated: bool = false) -> Texture2D:
+	id = Defs.asset_id(id)   # card art files keep the legacy Vietnamese IDs
 	var key := id + ("_huyetdoc" if mutated else "")
 	if not _tex_cache.has(key):
 		var path := "res://assets/cards/%s.png" % key
@@ -380,7 +381,7 @@ func _stat_row(atk: int, hp: int, max_hp: int, fsize: int, dark: bool, hurt := f
 func _fill_card(p: PanelContainer, c: Dictionary, playable: bool, selected: bool) -> void:
 	_clear(p)
 	var d: Dictionary = Defs.CREATURES[c["id"]]
-	var base := C_CARD if c["id"] != "tin_do" else C_CARD_TOKEN
+	var base := C_CARD if c["id"] != "acolyte" else C_CARD_TOKEN
 	var bg := base if playable else base.darkened(0.45)
 	_style(p, bg, C_SEL if selected else Color(0.35, 0.3, 0.22), 4 if selected else 2, 6)
 	var v := VBoxContainer.new()
@@ -395,7 +396,7 @@ func _fill_card(p: PanelContainer, c: Dictionary, playable: bool, selected: bool
 	nm.clip_text = true
 	head.add_child(nm)
 	v.add_child(head)
-	v.add_child(_art_rect(c["id"], "huyet_doc" in c["slots"], Vector2(CARD.x - 12, 96)))
+	v.add_child(_art_rect(c["id"], "blood_venom" in c["slots"], Vector2(CARD.x - 12, 96)))
 	var tr := _traits_line(d["innate"], c["slots"])
 	if d["marked"]:
 		tr += ("  " if tr != "" else "") + "✦dấu"
@@ -417,7 +418,7 @@ func _fill_unit(p: PanelContainer, u: Dictionary, strike: Dictionary) -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 6)
 	p.add_child(h)
-	h.add_child(_art_rect(u["id"], "huyet_doc" in u["slots"], Vector2(62, CELL.y - 12)))
+	h.add_child(_art_rect(u["id"], "blood_venom" in u["slots"], Vector2(62, CELL.y - 12)))
 	var v := VBoxContainer.new()
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_theme_constant_override("separation", 0)
@@ -472,7 +473,7 @@ func _status_list(u: Dictionary) -> String:
 	if u["web"]:
 		st.append("Tơ")
 	if u["poison"] != null:
-		st.append("%s %d" % ["Huyết Độc" if u["poison"]["huyet"] else "Độc", u["poison"]["turns"]])
+		st.append("%s %d" % ["Huyết Độc" if u["poison"]["vampiric"] else "Độc", u["poison"]["turns"]])
 	if u["evolve_ready"]:
 		st.append("Sắp tiến hoá")
 	if u.get("lent", false):
@@ -594,7 +595,7 @@ func _status_summoner(side: int) -> String:
 	var sp = battle.summoner_poison[side]
 	if sp == null:
 		return ""
-	return "   [%s %d]" % ["Huyết Độc" if sp["huyet"] else "Trúng Độc", sp["turns"]]
+	return "   [%s %d]" % ["Huyết Độc" if sp["vampiric"] else "Trúng Độc", sp["turns"]]
 
 func _traits_line(innate: Array, slots: Array) -> String:
 	var parts: Array = []
@@ -620,7 +621,7 @@ func _unit_text(u: Dictionary, strike: Dictionary) -> String:
 	if u["web"]:
 		st.append("Tơ")
 	if u["poison"] != null:
-		st.append("%s %d" % ["Huyết Độc" if u["poison"]["huyet"] else "Độc", u["poison"]["turns"]])
+		st.append("%s %d" % ["Huyết Độc" if u["poison"]["vampiric"] else "Độc", u["poison"]["turns"]])
 	if u["evolve_ready"]:
 		st.append("Sắp tiến hoá")
 	if u.get("lent", false):
@@ -1370,7 +1371,7 @@ func _describe(e: Dictionary) -> String:
 			return "  %s +%d ♥ → %d (%s)" % [_who(e["side"]), e["amount"], e["hp"], Defs.tname(e["kind"])]
 		"poison":
 			var nm := _who(e["side"]) if e["target"] == "summoner" else _uname(e["uid"])
-			return "  %s trúng %s" % [nm, "Huyết Độc" if e["huyet"] else "độc"]
+			return "  %s trúng %s" % [nm, "Huyết Độc" if e["vampiric"] else "độc"]
 		"death":
 			return "  %s chết" % _sname(e["id"], e["side"])
 		"arrive":

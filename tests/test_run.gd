@@ -18,14 +18,14 @@ func test_battle1_setup(t) -> void:
 	run.start_run(5, H.codex())
 	var b = run.new_battle()
 	b.start()
-	t.eq(_hand_ids(b), ["doi", "soi", "rua"], "tay bài trận 1")
+	t.eq(_hand_ids(b), ["bat", "wolf", "turtle"], "tay bài trận 1")
 	t.eq(b.deck.size(), 3, "bộ bài 3 lá")
 	var ids: Array = []
 	for c in b.deck:
 		ids.append(c["id"])
 	ids.sort()
-	t.eq(ids, ["chuot", "nhen", "qua"], "Chuột, Nhện, Quạ")
-	t.eq(H.lane_id(b, 0, 1), "tin_do", "Tín Đồ ở làn 2")
+	t.eq(ids, ["crow", "rat", "spider"], "Chuột, Nhện, Quạ")
+	t.eq(H.lane_id(b, 0, 1), "acolyte", "Tín Đồ ở làn 2")
 	t.eq(b.enemy_name, "Kẻ Giữ Nến", "tên đối thủ")
 	t.eq(b.hp, [12, 10], "máu")
 
@@ -54,33 +54,33 @@ func _intended_to_keep(t, cdx):
 	var b = run.new_battle()
 	b.start()
 	# lượt 1: hiến tế Tín Đồ -> Dơi
-	var tin: Dictionary = b.unit_at(0, 1)
-	var doi := {}
+	var acolyte: Dictionary = b.unit_at(0, 1)
+	var bat := {}
 	for c in b.hand:
-		if c["id"] == "doi":
-			doi = c
-	var r = b.play_card(doi["cid"], 1, [tin["uid"]])
+		if c["id"] == "bat":
+			bat = c
+	var r = b.play_card(bat["cid"], 1, [acolyte["uid"]])
 	t.check(r["ok"], "T1: Dơi")
-	t.eq(H.lane_id(b, 0, 1), "doi", "Dơi ở làn 2")
+	t.eq(H.lane_id(b, 0, 1), "bat", "Dơi ở làn 2")
 	b.end_turn()
 	if b.is_over():
 		return [run, b]
 	# lượt 2: hiến tế Dơi -> Sói + Hút Máu
-	var soi := {}
+	var wolf := {}
 	for c in b.hand:
-		if c["id"] == "soi":
-			soi = c
-	var dd: Dictionary = b.unit_at(0, 1) if b.unit_at(0, 1).get("id", "") == "doi" else {}
+		if c["id"] == "wolf":
+			wolf = c
+	var dd: Dictionary = b.unit_at(0, 1) if b.unit_at(0, 1).get("id", "") == "bat" else {}
 	if dd.is_empty():
 		for u in b.units_on(0):
-			if u["id"] == "doi":
+			if u["id"] == "bat":
 				dd = u
 	if dd.is_empty():
 		return [run, b]
 	var lane: int = dd["lane"]
-	var r2 = b.play_card(soi["cid"], lane, [dd["uid"]], {"trait": "hut_mau", "mutate": false, "slot": 0})
+	var r2 = b.play_card(wolf["cid"], lane, [dd["uid"]], {"trait": "lifesteal", "mutate": false, "slot": 0})
 	t.check(r2["ok"], "T2: Sói + Hút Máu " + r2["reason"])
-	t.eq(b.unit_at(0, lane)["slots"][0], "hut_mau", "Sói mang Hút Máu")
+	t.eq(b.unit_at(0, lane)["slots"][0], "lifesteal", "Sói mang Hút Máu")
 	return [run, b]
 
 func test_kept_trait_and_reward_flow(t) -> void:
@@ -89,26 +89,26 @@ func test_kept_trait_and_reward_flow(t) -> void:
 	run.start_run(2, cdx)
 	var b = run.new_battle()
 	b.start()
-	b.debug_place(0, 0, "soi", {"cid": 2, "slots": ["hut_mau", ""]})
-	b.debug_place(0, 1, "doi", {"cid": 1, "slots": ["", ""]})
+	b.debug_place(0, 0, "wolf", {"cid": 2, "slots": ["lifesteal", ""]})
+	b.debug_place(0, 1, "bat", {"cid": 1, "slots": ["", ""]})
 	b.hp[1] = 0
 	b._check_end()
 	t.eq(b.winner, 0, "thắng")
 	t.eq(run.end_battle(b), "keep", "sang bước giữ đặc tính")
 	t.eq(run.survivors.size(), 1, "chỉ một người sống sót có đặc tính thừa hưởng")
-	t.check(not run.choose_keep(2, "noc_doc"), "đặc tính không có thì từ chối")
-	t.check(run.choose_keep(2, "hut_mau"), "giữ Hút Máu")
+	t.check(not run.choose_keep(2, "venom"), "đặc tính không có thì từ chối")
+	t.check(run.choose_keep(2, "lifesteal"), "giữ Hút Máu")
 	t.eq(run.phase, "reward", "sang phần thưởng")
 	t.eq(run.rewards.size(), 4, "3 thẻ + Đồng Cổ")
-	var has_ran := false
+	var has_viper := false
 	for r in run.rewards:
-		if r["kind"] == "card" and r["id"] == "ran":
-			has_ran = true
-	t.check(has_ran, "Rắn luôn có")
+		if r["kind"] == "card" and r["id"] == "viper":
+			has_viper = true
+	t.check(has_viper, "Rắn luôn có")
 	t.check(run.rewards[3]["kind"] == "coins" and run.rewards[3]["amount"] == 5, "5 Đồng Cổ")
 	for c in run.deck:
-		if c["id"] == "soi":
-			t.eq(c["slots"], ["hut_mau", ""], "thẻ Sói giữ đặc tính")
+		if c["id"] == "wolf":
+			t.eq(c["slots"], ["lifesteal", ""], "thẻ Sói giữ đặc tính")
 		else:
 			t.eq(c["slots"], ["", ""], "mọi thẻ khác mất đặc tính thừa hưởng")
 
@@ -117,7 +117,7 @@ func test_no_survivor_with_traits_says_so_and_continues(t) -> void:
 	run.start_run(2, H.codex())
 	var b = run.new_battle()
 	b.start()
-	b.debug_place(0, 0, "soi", {"cid": 2})
+	b.debug_place(0, 0, "wolf", {"cid": 2})
 	b.hp[1] = 0
 	b._check_end()
 	run.end_battle(b)
@@ -130,14 +130,14 @@ func test_other_traits_lost_after_battle(t) -> void:
 	run.start_run(2, H.codex())
 	var b = run.new_battle()
 	b.start()
-	b.debug_place(0, 0, "soi", {"cid": 2, "slots": ["hut_mau", "mai_cung"]})
+	b.debug_place(0, 0, "wolf", {"cid": 2, "slots": ["lifesteal", "hard_shell"]})
 	b.hp[1] = 0
 	b._check_end()
 	run.end_battle(b)
-	run.choose_keep(2, "mai_cung")
+	run.choose_keep(2, "hard_shell")
 	for c in run.deck:
-		if c["id"] == "soi":
-			t.eq(c["slots"], ["mai_cung", ""], "chỉ giữ cái được chọn")
+		if c["id"] == "wolf":
+			t.eq(c["slots"], ["hard_shell", ""], "chỉ giữ cái được chọn")
 
 func test_reward_card_added_or_coins(t) -> void:
 	var run := RunState.new()
@@ -153,7 +153,7 @@ func test_reward_card_added_or_coins(t) -> void:
 	t.eq(run.deck.size(), 6, "không thêm thẻ")
 	t.eq(run.battle_index, 1, "sang trận 2")
 
-func _to_battle2(run: RunState, take_ran: bool) -> void:
+func _to_battle2(run: RunState, take_viper: bool) -> void:
 	var b = run.new_battle()
 	b.start()
 	b.hp[1] = 0
@@ -163,35 +163,35 @@ func _to_battle2(run: RunState, take_ran: bool) -> void:
 	var idx := 3
 	for i in run.rewards.size():
 		var r: Dictionary = run.rewards[i]
-		if r["kind"] == "card" and ((r["id"] == "ran") == take_ran):
+		if r["kind"] == "card" and ((r["id"] == "viper") == take_viper):
 			idx = i
 			break
 	run.choose_reward(idx)
 
-func test_battle2_opening_hand_with_ran_taken(t) -> void:
+func test_battle2_opening_hand_with_viper_taken(t) -> void:
 	var run := RunState.new()
 	run.start_run(6, H.codex())
 	_to_battle2(run, true)
 	var b = run.new_battle()
 	b.start()
-	t.eq(_hand_ids(b).slice(0, 4), ["soi", "ran", "doi", "rua"], "tay bài trận 2")
-	t.check(not run.lent_ran, "Rắn thật, không phải mượn")
+	t.eq(_hand_ids(b).slice(0, 4), ["wolf", "viper", "bat", "turtle"], "tay bài trận 2")
+	t.check(not run.lent_viper, "Rắn thật, không phải mượn")
 	t.eq(b.enemy_name, "Giám Mục Dịch", "đối thủ trận 2")
-	t.eq(H.lane_id(b, 0, 1), "tin_do", "Tín Đồ trên bàn")
+	t.eq(H.lane_id(b, 0, 1), "acolyte", "Tín Đồ trên bàn")
 	t.eq(b.hp, [12, 10], "máu đầy")
 
-func test_battle2_lent_ran_when_not_taken(t) -> void:
+func test_battle2_lent_viper_when_not_taken(t) -> void:
 	var run := RunState.new()
 	run.start_run(6, H.codex())
 	_to_battle2(run, false)
 	var b = run.new_battle()
 	b.start()
-	t.check(run.lent_ran, "Rắn được mượn")
-	t.eq(_hand_ids(b).slice(0, 4), ["soi", "ran", "doi", "rua"], "tay bài vẫn có Rắn")
+	t.check(run.lent_viper, "Rắn được mượn")
+	t.eq(_hand_ids(b).slice(0, 4), ["wolf", "viper", "bat", "turtle"], "tay bài vẫn có Rắn")
 	t.check(b.hand[1]["lent"], "đánh dấu mượn")
 	var has := false
 	for c in run.deck:
-		if c["id"] == "ran":
+		if c["id"] == "viper":
 			has = true
 	t.check(not has, "Rắn mượn không vào bộ bài của ván")
 
@@ -200,18 +200,18 @@ func test_battle2_kept_trait_copy_in_hand(t) -> void:
 	run.start_run(6, H.codex())
 	var b = run.new_battle()
 	b.start()
-	b.debug_place(0, 0, "soi", {"cid": run.deck[1]["cid"], "slots": ["hut_mau", ""]})
+	b.debug_place(0, 0, "wolf", {"cid": run.deck[1]["cid"], "slots": ["lifesteal", ""]})
 	b.hp[1] = 0
 	b._check_end()
 	run.end_battle(b)
-	run.choose_keep(run.deck[1]["cid"], "hut_mau")
+	run.choose_keep(run.deck[1]["cid"], "lifesteal")
 	run.choose_reward(0)
 	var b2 = run.new_battle()
 	b2.start()
-	t.eq(b2.hand[0]["id"], "soi", "Sói đầu tiên")
-	t.eq(b2.hand[0]["slots"], ["hut_mau", ""], "bản có đặc tính giữ lại")
+	t.eq(b2.hand[0]["id"], "wolf", "Sói đầu tiên")
+	t.eq(b2.hand[0]["slots"], ["lifesteal", ""], "bản có đặc tính giữ lại")
 
-func test_battle2_first_wave_leaves_safe_lane_for_ran(t) -> void:
+func test_battle2_first_wave_leaves_safe_lane_for_viper(t) -> void:
 	var w: Array = Defs.WAVES[1]["scripted"][0]
 	var lanes := {}
 	for a in w:
@@ -226,12 +226,12 @@ func test_codex_persistence_and_restart(t) -> void:
 	var path := "user://test_codex_persist.json"
 	var c1 := Codex.new(path)
 	c1.reset_for_tests()
-	t.check(not c1.has("mutations", "huyet_doc"), "ban đầu trống")
-	c1.record("mutations", "huyet_doc")
-	c1.record("evolutions", "soi_dich")
+	t.check(not c1.has("mutations", "blood_venom"), "ban đầu trống")
+	c1.record("mutations", "blood_venom")
+	c1.record("evolutions", "plague_wolf")
 	var c2 := Codex.new(path)    # "khởi động lại ứng dụng"
-	t.check(c2.has("mutations", "huyet_doc"), "đột biến được nhớ")
-	t.check(c2.has("evolutions", "soi_dich"), "tiến hoá được nhớ")
+	t.check(c2.has("mutations", "blood_venom"), "đột biến được nhớ")
+	t.check(c2.has("evolutions", "plague_wolf"), "tiến hoá được nhớ")
 	var run := RunState.new()
 	run.start_run(1, c2)
 	run.coins = 9
@@ -240,18 +240,18 @@ func test_codex_persistence_and_restart(t) -> void:
 	t.eq(run.coins, 0, "chơi lại: đặt lại ván")
 	t.eq(run.battle_index, 0, "về trận 1")
 	t.eq(run.deck.size(), 6, "bộ bài gốc")
-	t.check(c2.has("mutations", "huyet_doc"), "Cổ thư không bị đặt lại")
+	t.check(c2.has("mutations", "blood_venom"), "Cổ thư không bị đặt lại")
 	c2.reset_for_tests()
 
 func test_codex_records_on_accept_only(t) -> void:
 	var cdx := H.codex()
 	var b := H.battle({"codex": cdx})
-	var ran = b.debug_place(0, 0, "ran")
-	var soi := H.card(b, "soi", ["hut_mau", ""])
-	b.play_card(soi["cid"], 0, [ran["uid"]], {"trait": "noc_doc", "mutate": true, "slot": -1})
-	t.check(cdx.has("mutations", "huyet_doc"), "ghi khi chấp nhận")
+	var viper = b.debug_place(0, 0, "viper")
+	var wolf := H.card(b, "wolf", ["lifesteal", ""])
+	b.play_card(wolf["cid"], 0, [viper["uid"]], {"trait": "venom", "mutate": true, "slot": -1})
+	t.check(cdx.has("mutations", "blood_venom"), "ghi khi chấp nhận")
 	var cdx2 := Codex.new(H.TMP)
-	t.check(cdx2.has("mutations", "huyet_doc"), "bền vững qua lần nạp mới")
+	t.check(cdx2.has("mutations", "blood_venom"), "bền vững qua lần nạp mới")
 	cdx.reset_for_tests()
 
 func test_codex_path_injection_does_not_touch_real_save(t) -> void:
@@ -294,21 +294,21 @@ func test_intended_path_events_in_detail(t) -> void:
 	t.eq(run.end_battle(b), "keep", "keep")
 	var found := false
 	for s in run.survivors:
-		if s["id"] == "soi" and "hut_mau" in s["traits"]:
+		if s["id"] == "wolf" and "lifesteal" in s["traits"]:
 			found = true
-			run.choose_keep(s["cid"], "hut_mau")
+			run.choose_keep(s["cid"], "lifesteal")
 	t.check(found, "Sói sống sót mang Hút Máu")
 	for i in run.rewards.size():
-		if run.rewards[i]["id"] == "ran" if run.rewards[i]["kind"] == "card" else false:
+		if run.rewards[i]["id"] == "viper" if run.rewards[i]["kind"] == "card" else false:
 			run.choose_reward(i)
 	var b2 = run.new_battle()
 	b2.start()
 	# T1: hiến tế Tín Đồ -> Rắn, T2: hiến tế Rắn -> Sói -> đột biến
-	var tin = b2.unit_at(0, 1)
-	var ran := {}
+	var acolyte = b2.unit_at(0, 1)
+	var viper := {}
 	for c in b2.hand:
-		if c["id"] == "ran":
-			ran = c
+		if c["id"] == "viper":
+			viper = c
 	var lane := 0
 	var wave0: Array = Defs.WAVES[1]["scripted"][0]
 	var taken := {}
@@ -318,22 +318,22 @@ func test_intended_path_events_in_detail(t) -> void:
 		if not taken.has(l):
 			lane = l
 			break
-	t.check(b2.play_card(ran["cid"], 1 if lane == 1 else 1, [tin["uid"]])["ok"], "B2 T1: Rắn")
+	t.check(b2.play_card(viper["cid"], 1 if lane == 1 else 1, [acolyte["uid"]])["ok"], "B2 T1: Rắn")
 	b2.end_turn()
 	var rn := {}
 	for u in b2.units_on(0):
-		if u["id"] == "ran":
+		if u["id"] == "viper":
 			rn = u
 	t.check(not rn.is_empty(), "Rắn sống sót qua đợt đầu (làn an toàn)")
 	if rn.is_empty():
 		return
-	var soi := {}
+	var wolf := {}
 	for c in b2.hand:
-		if c["id"] == "soi":
-			soi = c
-	t.check("noc_doc" in b2.transfer_options(soi, [rn["uid"]]), "Rắn đề nghị Nọc Độc")
-	t.check(b2.transfer_plan(soi, "noc_doc")["mutation"], "đề nghị đột biến Huyết Độc")
-	var r = b2.play_card(soi["cid"], rn["lane"], [rn["uid"]], {"trait": "noc_doc", "mutate": true, "slot": -1})
+		if c["id"] == "wolf":
+			wolf = c
+	t.check("venom" in b2.transfer_options(wolf, [rn["uid"]]), "Rắn đề nghị Nọc Độc")
+	t.check(b2.transfer_plan(wolf, "venom")["mutation"], "đề nghị đột biến Huyết Độc")
+	var r = b2.play_card(wolf["cid"], rn["lane"], [rn["uid"]], {"trait": "venom", "mutate": true, "slot": -1})
 	t.check(r["ok"], "T2: Sói đột biến")
-	t.eq(H.find_ev(r["events"], "mutation")["id"], "huyet_doc", "sự kiện đột biến")
-	t.check(cdx.has("mutations", "huyet_doc"), "ghi vào Cổ thư")
+	t.eq(H.find_ev(r["events"], "mutation")["id"], "blood_venom", "sự kiện đột biến")
+	t.check(cdx.has("mutations", "blood_venom"), "ghi vào Cổ thư")

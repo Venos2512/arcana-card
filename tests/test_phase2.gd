@@ -40,17 +40,17 @@ static func count(b, side: int, id: String) -> int:
 
 func test_mutation_web_poison_with_pact(t) -> void:
 	var b := gb()
-	var ran := b.debug_place(0, 16, "ran")
-	var tin := b.debug_place(0, 17, "tin_do")
-	var e := b.debug_place(1, 4, "gac_mo")
-	var c := b.debug_card("nhen")
-	var plan: Dictionary = b.transfer_plan(c, "noc_doc")
-	t.check("to_doc" in plan["mut_options"], "Nhện + Nọc Độc mở Tơ Độc")
-	var r: Dictionary = b.play_card(c["cid"], 16, [ran["uid"], tin["uid"]],
-		{"trait": "noc_doc", "mutate": true, "mut": "to_doc", "pact": "xac"})
+	var viper := b.debug_place(0, 16, "viper")
+	var acolyte := b.debug_place(0, 17, "acolyte")
+	var e := b.debug_place(1, 4, "grave_warden")
+	var c := b.debug_card("spider")
+	var plan: Dictionary = b.transfer_plan(c, "venom")
+	t.check("venom_web" in plan["mut_options"], "Nhện + Nọc Độc mở Tơ Độc")
+	var r: Dictionary = b.play_card(c["cid"], 16, [viper["uid"], acolyte["uid"]],
+		{"trait": "venom", "mutate": true, "mut": "venom_web", "pact": "flesh"})
 	t.check(r["ok"], "triệu hồi Nhện có đột biến: %s" % r["reason"])
 	var n := b.unit_at(0, 16)
-	t.eq(n["slots"][0], "to_doc", "ô đặc tính là Tơ Độc")
+	t.eq(n["slots"][0], "venom_web", "ô đặc tính là Tơ Độc")
 	t.eq(n["pacts"].size(), 1, "có một khế ước")
 	t.eq(n["atk"], 1, "Giá Xác: công 2 - 1")
 	t.eq(n["max_hp"], 3, "Giá Xác: máu 4 - 1")
@@ -59,95 +59,95 @@ func test_mutation_web_poison_with_pact(t) -> void:
 
 func test_pact_blood_cost(t) -> void:
 	var b := gb()
-	var c := b.debug_card("soi", ["", ""], {"pacts": [{"kind": "mau", "for": "huyet_doc"}]})
+	var c := b.debug_card("wolf", ["", ""], {"pacts": [{"kind": "blood", "for": "blood_venom"}]})
 	t.eq(b.card_cost(c), 2, "Giá Máu: Sói 1 + 1")
-	var c2 := b.debug_card("soi", ["", ""], {"pacts": [{"kind": "xac", "for": "huyet_doc"}]})
+	var c2 := b.debug_card("wolf", ["", ""], {"pacts": [{"kind": "flesh", "for": "blood_venom"}]})
 	t.eq(int(Defs.card_stats(c2)["atk"]), 2, "Giá Xác trên thẻ: công 3 - 1")
 
 func test_rite_same_row(t) -> void:
-	var pact := [{"kind": "nghi_le", "for": "to_doc", "rite": "same_row"}]
+	var pact := [{"kind": "ritual", "for": "venom_web", "rite": "same_row"}]
 	var b := gb()
-	var a := b.debug_place(0, 16, "tin_do")
-	var a2 := b.debug_place(0, 12, "tin_do")
-	var c := b.debug_card("nhen", ["", ""], {"pacts": pact})
+	var a := b.debug_place(0, 16, "acolyte")
+	var a2 := b.debug_place(0, 12, "acolyte")
+	var c := b.debug_card("spider", ["", ""], {"pacts": pact})
 	t.eq(b.ritual_cost(c, [a["uid"], a2["uid"]], 16), 4, "khác hàng: thiếu điều kiện, +2")
 	t.check(b.validate_play(c["cid"], 16, [a["uid"], a2["uid"]], {}) != "", "2 máu không đủ 4")
 	var b2 := gb()
-	var x := b2.debug_place(0, 16, "tin_do")
-	var y := b2.debug_place(0, 17, "tin_do")
-	var c2 := b2.debug_card("nhen", ["", ""], {"pacts": pact})
+	var x := b2.debug_place(0, 16, "acolyte")
+	var y := b2.debug_place(0, 17, "acolyte")
+	var c2 := b2.debug_card("spider", ["", ""], {"pacts": pact})
 	t.eq(b2.validate_play(c2["cid"], 16, [x["uid"], y["uid"]], {}), "", "cùng hàng: đủ điều kiện")
 
 func test_rite_rat_on_free_card(t) -> void:
-	var pact := [{"kind": "nghi_le", "for": "to_da", "rite": "rat"}]
+	var pact := [{"kind": "ritual", "for": "stone_nest", "rite": "rat"}]
 	var b := gb()
-	var rat := b.debug_place(0, 16, "chuot")
-	var tin := b.debug_place(0, 18, "tin_do")
-	var c := b.debug_card("rua", ["to_da", ""], {"pacts": pact})
+	var rat := b.debug_place(0, 16, "rat")
+	var acolyte := b.debug_place(0, 18, "acolyte")
+	var c := b.debug_card("turtle", ["stone_nest", ""], {"pacts": pact})
 	t.eq(b.validate_play(c["cid"], 16, [rat["uid"]], {}), "", "Rùa giá 0: hiến một Chuột thoả Nghi Lễ")
 	t.check(b.validate_play(c["cid"], 17, [], {}) != "", "không hiến gì: cần 2 máu")
-	t.check(b.validate_play(c["cid"], 18, [tin["uid"]], {}) != "", "hiến Tín Đồ: sai loài, 1 máu < 2")
+	t.check(b.validate_play(c["cid"], 18, [acolyte["uid"]], {}) != "", "hiến Tín Đồ: sai loài, 1 máu < 2")
 
 func test_ghost_hunger(t) -> void:
 	var b := gb()
-	var q := b.debug_place(0, 16, "qua", {"slots": ["hon_doi", ""]})
-	var c := b.debug_card("soi")
+	var q := b.debug_place(0, 16, "crow", {"slots": ["hungry_ghost", ""]})
+	var c := b.debug_card("wolf")
 	b.play_card(c["cid"], 12, [q["uid"]])
 	var n := 0
 	for u in b.units_on(0):
-		if u["id"] == "hon_qua" and "hut_mau" in u["slots"]:
+		if u["id"] == "crow_spirit" and "lifesteal" in u["slots"]:
 			n += 1
 	t.eq(n, 2, "Hồn Đói: hai Hồn mang Hút Máu")
 
 func test_ambush_bonus(t) -> void:
 	var b := gb()
-	b.debug_place(0, 9, "soi", {"slots": ["rinh_rap", ""]})
-	var e := b.debug_place(1, 5, "gac_mo")
+	b.debug_place(0, 9, "wolf", {"slots": ["ambush", ""]})
+	var e := b.debug_place(1, 5, "grave_warden")
 	e["stun"] = true
 	b.end_turn()
 	t.check(not e["alive"], "Rình Rập: 3 + 2 hạ Kẻ Gác Mộ 5 máu đang choáng")
 
 func test_fire_soul_candle(t) -> void:
 	var b := gb()
-	var m := b.debug_place(0, 16, "qua", {"slots": ["hon_lua", ""]})
-	var c := b.debug_card("soi")
+	var m := b.debug_place(0, 16, "crow", {"slots": ["fire_soul", ""]})
+	var c := b.debug_card("wolf")
 	b.play_card(c["cid"], 12, [m["uid"]])
 	t.check(b.is_lit_candle(16), "Hồn Lửa: để lại Nến đang cháy")
-	t.eq(count(b, 0, "hon_qua"), 2, "Hồn Quạ tránh ô Nến, vẫn sinh đủ")
+	t.eq(count(b, 0, "crow_spirit"), 2, "Hồn Quạ tránh ô Nến, vẫn sinh đủ")
 
 # ---------------------------------------------------------------- tiến hoá
 
 func test_turtle_nest_evolves(t) -> void:
 	var b := gb()
-	var r := b.debug_place(0, 12, "rua", {"slots": ["to_da", ""]})
+	var r := b.debug_place(0, 12, "turtle", {"slots": ["stone_nest", ""]})
 	t.check(r["shield"], "Tổ Đá có Mai Cứng")
-	b.debug_place(1, 8, "cho_muc")
+	b.debug_place(1, 8, "rot_hound")
 	b.end_turn()
-	t.eq(count(b, 0, "chuot_con"), 1, "chặn đòn: sinh Chuột Con")
-	t.eq(r["id"], "rua_to", "tiến hoá thành Rùa Tổ đầu lượt sau")
+	t.eq(count(b, 0, "rat_pup"), 1, "chặn đòn: sinh Chuột Con")
+	t.eq(r["id"], "nest_turtle", "tiến hoá thành Rùa Tổ đầu lượt sau")
 	t.check(r["uid"] in b.pending_pacts, "chờ chọn khế ước tiến hoá")
-	b.choose_pact(r["uid"], "xac")
+	b.choose_pact(r["uid"], "flesh")
 	t.eq(r["atk"], 0, "Rùa Tổ Giá Xác: công 1 - 1")
 	t.eq(r["max_hp"], 4, "Rùa Tổ Giá Xác: máu 5 - 1")
 	t.check(b.pending_pacts.is_empty(), "đã chọn")
 
 func test_plague_wolf_still_evolves(t) -> void:
 	var b := gb()
-	var s := b.debug_place(0, 9, "soi", {"slots": ["huyet_doc", ""]})
-	b.debug_place(1, 5, "gac_mo")
+	var s := b.debug_place(0, 9, "wolf", {"slots": ["blood_venom", ""]})
+	b.debug_place(1, 5, "grave_warden")
 	b.end_turn()
-	t.eq(s["id"], "soi_dich", "Sói + Huyết Độc vẫn thành Sói Dịch")
+	t.eq(s["id"], "plague_wolf", "Sói + Huyết Độc vẫn thành Sói Dịch")
 
 func test_evolution_progress_text(t) -> void:
 	var b := gb()
-	var s := b.debug_place(0, 9, "soi", {"slots": ["rinh_rap", ""]})
+	var s := b.debug_place(0, 9, "wolf", {"slots": ["ambush", ""]})
 	t.check(b.evolution_progress(s).contains("0/2"), "tiến độ Sói Bóng 0/2")
 
 # ---------------------------------------------------------------- thẻ phép
 
 func test_spell_candle(t) -> void:
 	var b := gb()
-	var c := b.debug_card("thap_nen")
+	var c := b.debug_card("light_candle")
 	var r: Dictionary = b.cast_spell(c["cid"], [13], [])
 	t.check(r["ok"], "Thắp Nến: %s" % r["reason"])
 	t.check(b.is_lit_candle(13), "Nến đang cháy ở ô 13")
@@ -155,79 +155,79 @@ func test_spell_candle(t) -> void:
 
 func test_spell_curse_any_sacrifice(t) -> void:
 	var b := gb()
-	var tin := b.debug_place(0, 16, "tin_do")
-	var e := b.debug_place(1, 4, "xuong")
-	var c := b.debug_card("loi_nguyen")
-	var r: Dictionary = b.cast_spell(c["cid"], [4], [tin["uid"]])
+	var acolyte := b.debug_place(0, 16, "acolyte")
+	var e := b.debug_place(1, 4, "bone_thrall")
+	var c := b.debug_card("minor_curse")
+	var r: Dictionary = b.cast_spell(c["cid"], [4], [acolyte["uid"]])
 	t.check(r["ok"], "Lời Nguyền: %s" % r["reason"])
 	t.check(e["poison"] != null, "kẻ địch Trúng Độc")
 
 func test_spell_swap(t) -> void:
 	var b := gb()
-	b.debug_place(0, 16, "tin_do")
-	b.debug_place(0, 19, "soi")
-	var pay := b.debug_place(0, 17, "tin_do")
-	var c := b.debug_card("thay_xac")
+	b.debug_place(0, 16, "acolyte")
+	b.debug_place(0, 19, "wolf")
+	var pay := b.debug_place(0, 17, "acolyte")
+	var c := b.debug_card("body_swap")
 	var r: Dictionary = b.cast_spell(c["cid"], [16, 19], [pay["uid"]])
 	t.check(r["ok"], "Thay Xác: %s" % r["reason"])
-	t.eq(b.unit_at(0, 16).get("id", ""), "soi", "Sói sang ô 16")
-	t.eq(b.unit_at(0, 19).get("id", ""), "tin_do", "Tín Đồ sang ô 19")
+	t.eq(b.unit_at(0, 16).get("id", ""), "wolf", "Sói sang ô 16")
+	t.eq(b.unit_at(0, 19).get("id", ""), "acolyte", "Tín Đồ sang ô 19")
 
 func test_spell_bell(t) -> void:
 	var b := gb()
-	var e1 := b.debug_place(1, 8, "xuong")
-	var e2 := b.debug_place(1, 9, "xuong")
-	var a := b.debug_place(0, 16, "tin_do")
-	var a2 := b.debug_place(0, 17, "tin_do")
-	var c := b.debug_card("tieng_chuong")
+	var e1 := b.debug_place(1, 8, "bone_thrall")
+	var e2 := b.debug_place(1, 9, "bone_thrall")
+	var a := b.debug_place(0, 16, "acolyte")
+	var a2 := b.debug_place(0, 17, "acolyte")
+	var c := b.debug_card("bell_toll")
 	t.check(b.cast_spell(c["cid"], [], [a["uid"], a2["uid"]])["ok"], "Tiếng Chuông tung được")
 	t.check(e1["stun"] and e2["stun"], "mọi địch ở hàng giữa bị choáng")
 
 func test_spell_pillar_expires(t) -> void:
 	var b := gb()
-	var a := b.debug_place(0, 17, "tin_do")
-	var c := b.debug_card("dung_cot")
+	var a := b.debug_place(0, 17, "acolyte")
+	var c := b.debug_card("raise_pillar")
 	t.check(b.cast_spell(c["cid"], [13], [a["uid"]])["ok"], "Dựng Cột")
-	t.eq(b.tile_id(13), "cot_da", "có Cột Đá")
+	t.eq(b.tile_id(13), "pillar", "có Cột Đá")
 	b.end_turn()
-	t.eq(b.tile_id(13), "cot_da", "còn 1 lượt")
+	t.eq(b.tile_id(13), "pillar", "còn 1 lượt")
 	b.end_turn()
 	t.eq(b.tile_id(13), "", "hết hạn sau 2 lượt")
 
 func test_spell_root_link(t) -> void:
 	var b := gb()
-	var a := b.debug_place(0, 16, "tin_do")
-	var a2 := b.debug_place(0, 13, "tin_do")
-	var c := b.debug_card("noi_mach")
+	var a := b.debug_place(0, 16, "acolyte")
+	var a2 := b.debug_place(0, 13, "acolyte")
+	var c := b.debug_card("link_roots")
 	var r: Dictionary = b.cast_spell(c["cid"], [12, 15], [a["uid"], a2["uid"]])
 	t.check(r["ok"], "Nối Mạch: %s" % r["reason"])
 	t.check(15 in b.neighbors(12), "ô 12 và 15 coi như kề nhau")
-	var far := b.debug_place(0, 15, "tin_do")
-	var soi := b.debug_card("soi")
+	var far := b.debug_place(0, 15, "acolyte")
+	var wolf := b.debug_card("wolf")
 	t.check(12 in b.valid_lanes([far["uid"]]), "hiến tế qua Mạch Rễ")
-	t.check(b.play_card(soi["cid"], 12, [far["uid"]])["ok"], "triệu hồi Sói ở ô 12 bằng vật ở ô 15")
+	t.check(b.play_card(wolf["cid"], 12, [far["uid"]])["ok"], "triệu hồi Sói ở ô 12 bằng vật ở ô 15")
 
 func test_spell_blood_mark(t) -> void:
 	var b := gb()
-	var c := b.debug_card("mau_hien")
+	var c := b.debug_card("blood_offering")
 	t.check(b.cast_spell(c["cid"], [18], [])["ok"], "Máu Hiến")
 	t.eq(b.hp[0], Defs.PLAYER_HP - 2, "mất 2 máu Triệu Hồi Sư")
 	t.check(b.marks[18], "ô 18 có Vết Máu")
 
 func test_spell_temp_mark(t) -> void:
 	var b := gb()
-	var s := b.debug_place(0, 16, "soi")
-	var a := b.debug_place(0, 17, "tin_do")
-	var c := b.debug_card("khac_tam")
+	var s := b.debug_place(0, 16, "wolf")
+	var a := b.debug_place(0, 17, "acolyte")
+	var c := b.debug_card("fleeting_mark")
 	t.check(b.cast_spell(c["cid"], [16], [a["uid"]])["ok"], "Khắc Tạm")
-	var n := b.debug_card("nhen")
-	t.check("san_moi" in b.transfer_options(n, [s["uid"]]), "Sói có Dấu tạm: truyền được Săn Mồi")
+	var n := b.debug_card("spider")
+	t.check("predator" in b.transfer_options(n, [s["uid"]]), "Sói có Dấu tạm: truyền được Săn Mồi")
 
 # ---------------------------------------------------------------- rút bài
 
 func test_draw_choice_and_reshuffle(t) -> void:
 	var b := gb({"draw_mode": "choose", "opening": 3,
-		"deck": [{"cid": 1, "id": "soi"}, {"cid": 2, "id": "rua"}, {"cid": 3, "id": "thap_nen"}]})
+		"deck": [{"cid": 1, "id": "wolf"}, {"cid": 2, "id": "turtle"}, {"cid": 3, "id": "light_candle"}]})
 	t.eq(b.hand.size(), 3, "đầu trận rút đủ")
 	t.check(not b.can_draw, "lượt 1 không rút")
 	t.check(b.cast_spell(3, [13], [])["ok"], "tung Thắp Nến")
@@ -235,47 +235,47 @@ func test_draw_choice_and_reshuffle(t) -> void:
 	t.check(b.can_draw, "lượt 2: được chọn rút")
 	t.check(b.draw_choice("deck")["ok"], "rút từ bộ bài (trộn lại chồng bỏ)")
 	t.check(not b.find_card(3).is_empty(), "Thắp Nến quay về tay")
-	t.check(not b.draw_choice("tin_do")["ok"], "mỗi lượt chỉ chọn một lần")
+	t.check(not b.draw_choice("acolyte")["ok"], "mỗi lượt chỉ chọn một lần")
 
 # ---------------------------------------------------------------- ô nghi lễ chặng 2-3
 
 func test_shadow_hides(t) -> void:
-	var b := gb({"tiles": [{"cell": 12, "id": "bong_toi"}]})
-	var hid := b.debug_place(0, 12, "tin_do")
-	var r := b.debug_place(0, 16, "rua")
-	b.debug_place(1, 8, "cho_muc")
+	var b := gb({"tiles": [{"cell": 12, "id": "darkness"}]})
+	var hid := b.debug_place(0, 12, "acolyte")
+	var r := b.debug_place(0, 16, "turtle")
+	b.debug_place(1, 8, "rot_hound")
 	b.end_turn()
 	t.eq(hid["hp"], 1, "quân trong Bóng Tối không bị đánh")
 	t.check(not r["shield"], "đòn đi xuyên tới Rùa phía sau")
-	var b2 := gb({"tiles": [{"cell": 9, "id": "bong_toi"}]})
-	b2.debug_place(0, 9, "soi")
+	var b2 := gb({"tiles": [{"cell": 9, "id": "darkness"}]})
+	b2.debug_place(0, 9, "wolf")
 	b2.end_turn()
 	t.eq(b2.hp[1], 10, "quân trong Bóng Tối không đánh")
 
 func test_thorns(t) -> void:
-	var b := gb({"tiles": [{"cell": 12, "id": "bui_gai"}]})
-	var c := b.debug_card("rua")
+	var b := gb({"tiles": [{"cell": 12, "id": "thorns"}]})
+	var c := b.debug_card("turtle")
 	b.play_card(c["cid"], 12, [])
 	t.eq(b.unit_at(0, 12).get("hp", 0), 2, "bước vào Bụi Gai: -1")
 
 func test_high_ground(t) -> void:
-	var b := gb({"tiles": [{"cell": 13, "id": "go_cao"}], "support": true})
-	b.debug_place(0, 13, "soi")
-	b.debug_place(0, 17, "tin_do")
+	var b := gb({"tiles": [{"cell": 13, "id": "high_ground"}], "support": true})
+	b.debug_place(0, 13, "wolf")
+	b.debug_place(0, 17, "acolyte")
 	b.end_turn()
 	t.eq(b.hp[1], 9, "Gò Cao: Sói đánh như Bay (ngoài hàng giữa chỉ 1 sát thương vào Triệu Hồi Sư)")
 
 func test_grave_spawns_ghost(t) -> void:
-	var b := gb({"tiles": [{"cell": 12, "id": "huyet_mo"}]})
-	b.debug_place(0, 12, "tin_do")
-	b.debug_place(1, 8, "cho_muc")
+	var b := gb({"tiles": [{"cell": 12, "id": "grave"}]})
+	b.debug_place(0, 12, "acolyte")
+	b.debug_place(1, 8, "rot_hound")
 	b.end_turn()
-	t.eq(count(b, 0, "hon_qua"), 1, "chết trên Huyệt Mộ: sinh một Hồn")
+	t.eq(count(b, 0, "crow_spirit"), 1, "chết trên Huyệt Mộ: sinh một Hồn")
 
 func test_flood_cycle(t) -> void:
 	var b := gb({"flood": true})
 	for c in range(8, 20):
-		b.debug_place(0, c, "rua")
+		b.debug_place(0, c, "turtle")
 	b.end_turn()
 	t.check(b.flood_warn >= 1, "lượt 2: báo nước dâng")
 	var warned := b.flood_warn
@@ -292,19 +292,19 @@ func test_roots_grow(t) -> void:
 	t.check(b.root_warn >= 0, "lượt 2: báo rễ mọc")
 	var cell := b.root_warn
 	b.end_turn()
-	t.eq(b.tile_id(cell), "cot_da", "lượt 3: Cột Đá mọc ở ô đã báo")
+	t.eq(b.tile_id(cell), "pillar", "lượt 3: Cột Đá mọc ở ô đã báo")
 
 # ---------------------------------------------------------------- trùm và tinh anh
 
 func test_boss_candle_keeper(t) -> void:
-	var b := gb({"boss": "ke_giu_nen", "tiles": [{"cell": 13, "id": "nen"}]})
+	var b := gb({"boss": "candle_keeper", "tiles": [{"cell": 13, "id": "candle"}]})
 	t.eq(b.hp[1], 18, "Kẻ Giữ Nến 18 máu")
 	var n := 0
 	for c in b.tiles:
-		if b.tiles[c]["id"] == "nen":
+		if b.tiles[c]["id"] == "candle":
 			n += 1
 	t.check(n >= 2, "bàn có ít nhất 2 Nến")
-	var r := b.debug_place(0, 12, "rua")
+	var r := b.debug_place(0, 12, "turtle")
 	b.end_turn()
 	b.end_turn()
 	t.eq(String(b.boss_intent.get("kind", "")), "candles", "lượt 3: báo Lửa Nến")
@@ -312,9 +312,9 @@ func test_boss_candle_keeper(t) -> void:
 	t.check(r["hp"] < 3, "Nến đốt sinh vật đứng kề")
 
 func test_boss_plague(t) -> void:
-	var b := gb({"boss": "giam_muc_dich"})
-	var a := b.debug_place(0, 16, "rua")
-	b.debug_place(0, 17, "rua")
+	var b := gb({"boss": "plague_bishop"})
+	var a := b.debug_place(0, 16, "turtle")
+	b.debug_place(0, 17, "turtle")
 	b.end_turn()
 	b.end_turn()
 	t.eq(int(b.boss_intent.get("row", -1)), 4, "nhắm hàng đông quân nhất")
@@ -322,9 +322,9 @@ func test_boss_plague(t) -> void:
 	t.check(a["poison"] != null or a["hp"] < 3, "hàng bị chỉ định trúng độc")
 
 func test_boss_push(t) -> void:
-	var b := gb({"boss": "ke_gac_re"})
+	var b := gb({"boss": "root_warden"})
 	b.hp[1] = 10
-	var r := b.debug_place(0, 12, "rua")
+	var r := b.debug_place(0, 12, "turtle")
 	b.end_turn()
 	b.end_turn()
 	t.eq(String(b.boss_intent.get("kind", "")), "push", "dưới nửa máu: báo đẩy lùi")
@@ -333,7 +333,7 @@ func test_boss_push(t) -> void:
 
 func test_elite_wax_priest(t) -> void:
 	var b := gb()
-	b.debug_place(1, 5, "thay_te_sap")
+	b.debug_place(1, 5, "wax_priest")
 	b.end_turn()
 	var lit := 0
 	for c in b.tiles:
@@ -343,51 +343,51 @@ func test_elite_wax_priest(t) -> void:
 
 func test_elite_maggot_mother(t) -> void:
 	var b := gb()
-	b.debug_place(1, 4, "me_gioi")
+	b.debug_place(1, 4, "maggot_mother")
 	b.end_turn()
-	t.eq(count(b, 1, "gioi"), 0, "lượt lẻ chưa đẻ")
+	t.eq(count(b, 1, "maggot"), 0, "lượt lẻ chưa đẻ")
 	b.end_turn()
-	t.eq(count(b, 1, "gioi"), 1, "Mẹ Giòi đẻ một Giòi ở lượt chẵn")
+	t.eq(count(b, 1, "maggot"), 1, "Mẹ Giòi đẻ một Giòi ở lượt chẵn")
 
 # ---------------------------------------------------------------- sửa cân bằng (đánh giá thiết kế)
 
 func test_attack_range(t) -> void:
 	var b := gb()
-	var tin := b.debug_place(0, 16, "tin_do")
-	b.debug_place(1, 0, "cho_muc")
-	b.debug_place(1, 1, "cho_muc")
+	var acolyte := b.debug_place(0, 16, "acolyte")
+	b.debug_place(1, 0, "rot_hound")
+	b.debug_place(1, 1, "rot_hound")
 	b.end_turn()
-	t.eq(tin["hp"], 1, "địch ở hậu trận (cách 4 hàng) không với tới")
+	t.eq(acolyte["hp"], 1, "địch ở hậu trận (cách 4 hàng) không với tới")
 	var b2 := gb()
-	var s := b2.debug_place(0, 16, "soi")
-	var e := b2.debug_place(1, 4, "gac_mo")
+	var s := b2.debug_place(0, 16, "wolf")
+	var e := b2.debug_place(1, 4, "grave_warden")
 	b2.end_turn()
 	t.eq(e["hp"], 5, "Sói hậu bạn không với tới tiền địch (3 hàng)")
 	t.check(s["alive"], "")
 
 func test_fly_summoner_cap(t) -> void:
 	var b := gb()
-	b.debug_place(0, 16, "ma_lai")
+	b.debug_place(0, 16, "flying_head")
 	b.end_turn()
 	t.eq(b.hp[1], 9, "Ma Lai 3 công từ hậu trận: chỉ 1 vào Triệu Hồi Sư")
 	var b2 := gb()
-	b2.debug_place(0, 9, "ma_lai")
+	b2.debug_place(0, 9, "flying_head")
 	b2.end_turn()
 	t.eq(b2.hp[1], 7, "đứng hàng giữa: đủ 3")
 
 func test_army_wipe_wins(t) -> void:
-	var b0 := gb({"army": 1, "pool": ["xuong"]})
+	var b0 := gb({"army": 1, "pool": ["bone_thrall"]})
 	t.eq(b0.army, 0, "lượt 1 đã xếp hết 1 quân vào hàng chờ")
-	var b := gb({"army": 0, "pool": ["xuong"]})
-	b.debug_place(1, 8, "xuong")
-	b.debug_place(0, 12, "soi")
+	var b := gb({"army": 0, "pool": ["bone_thrall"]})
+	b.debug_place(1, 8, "bone_thrall")
+	b.debug_place(0, 12, "wolf")
 	b.end_turn()
 	t.eq(b.winner, 0, "hết quân dự bị và hạ con cuối: thắng")
 
 func test_cards_recycle_in_rogue(t) -> void:
 	var b := gb({"draw_mode": "choose"})
-	var m := b.debug_place(0, 16, "chuot", {"cid": 77})
-	var c := b.debug_card("soi")
+	var m := b.debug_place(0, 16, "rat", {"cid": 77})
+	var c := b.debug_card("wolf")
 	b.play_card(c["cid"], 16, [m["uid"]])
 	var found := false
 	for d in b.discard:
@@ -403,13 +403,13 @@ func test_shadow_does_not_keep_traits(t) -> void:
 	run.choose_node(0)
 	var b = run.new_battle()
 	b.start()
-	var soi: Dictionary = run._find("soi")
-	b.tiles[13] = {"id": "bong_toi", "lit": true}
-	b.debug_place(0, 13, "soi", {"cid": soi["cid"], "slots": ["hut_mau", ""]})
+	var wolf: Dictionary = run._find("wolf")
+	b.tiles[13] = {"id": "darkness", "lit": true}
+	b.debug_place(0, 13, "wolf", {"cid": wolf["cid"], "slots": ["lifesteal", ""]})
 	b.phase = "over"
 	b.winner = 0
 	run.end_battle(b)
-	t.eq(soi["slots"][0], "", "trốn trong Bóng Tối lúc hết trận: mất đặc tính")
+	t.eq(wolf["slots"][0], "", "trốn trong Bóng Tối lúc hết trận: mất đặc tính")
 
 # ---------------------------------------------------------------- vòng roguelike
 
@@ -439,22 +439,22 @@ func test_rogue_survival_rule(t) -> void:
 	run.choose_node(0)
 	var b = run.new_battle()
 	b.start()
-	var soi: Dictionary = run._find("soi")
-	var doi: Dictionary = run._find("doi")
-	var rua: Dictionary = run._find("rua")
-	b.debug_place(0, 12, "soi", {"cid": soi["cid"], "slots": ["hut_mau", ""]})
-	var d = b.debug_place(0, 13, "doi", {"cid": doi["cid"], "slots": ["huyet_doc", "noc_doc"]})
+	var wolf: Dictionary = run._find("wolf")
+	var bat: Dictionary = run._find("bat")
+	var turtle: Dictionary = run._find("turtle")
+	b.debug_place(0, 12, "wolf", {"cid": wolf["cid"], "slots": ["lifesteal", ""]})
+	var d = b.debug_place(0, 13, "bat", {"cid": bat["cid"], "slots": ["blood_venom", "venom"]})
 	d["alive"] = false
 	b.board[0][13] = 0
-	var r = b.debug_place(0, 14, "rua_to", {"cid": rua["cid"], "pacts": [{"kind": "mau", "for": "to_da"}]})
+	var r = b.debug_place(0, 14, "nest_turtle", {"cid": turtle["cid"], "pacts": [{"kind": "blood", "for": "stone_nest"}]})
 	b.phase = "over"
 	b.winner = 0
 	b.hp[0] = 15
 	t.eq(run.end_battle(b), "reward", "thắng: phần thưởng")
-	t.eq(soi["slots"][0], "hut_mau", "sống sót: giữ đặc tính thừa hưởng")
-	t.eq(doi["slots"], ["huyet_doc", ""], "chết: mất đặc tính thường, giữ đột biến")
-	t.eq(rua["id"], "rua_to", "tiến hoá giữ vĩnh viễn")
-	t.eq(int(Defs.card_stats(rua)["cost"]), 1, "Rùa Tổ: giá gốc 0 + Giá Máu")
+	t.eq(wolf["slots"][0], "lifesteal", "sống sót: giữ đặc tính thừa hưởng")
+	t.eq(bat["slots"], ["blood_venom", ""], "chết: mất đặc tính thường, giữ đột biến")
+	t.eq(turtle["id"], "nest_turtle", "tiến hoá giữ vĩnh viễn")
+	t.eq(int(Defs.card_stats(turtle)["cost"]), 1, "Rùa Tổ: giá gốc 0 + Giá Máu")
 	t.eq(run.hp_run, 15 + Defs.WIN_HEAL, "máu giữ qua trận (+hồi khi thắng)")
 	t.eq(run.reward_cards.size(), 3, "3 thẻ để chọn")
 	var n: int = run.deck.size()
@@ -473,7 +473,7 @@ func test_rogue_camp_shop_event(t) -> void:
 	run.camp_heal()
 	t.eq(run.hp_run, 10 + ceili(Defs.RUN_HP * Defs.CAMP_HEAL), "Lửa Trại hồi 30%")
 	var c: Dictionary = run.deck[0]
-	c["pacts"] = [{"kind": "xac", "for": "to_da"}]
+	c["pacts"] = [{"kind": "flesh", "for": "stone_nest"}]
 	run.phase = "camp"
 	t.check(run.camp_remove_pact(c["cid"], 0), "gỡ khế ước")
 	t.eq(c["pacts"].size(), 0, "đã gỡ")
@@ -494,7 +494,7 @@ func test_rogue_camp_shop_event(t) -> void:
 	t.eq(run.remove_price(), Defs.REMOVE_PRICE + 2, "giá xoá tăng")
 	run.phase = "event"
 	run.node = "event"
-	run.event_id = "tuong_cam"
+	run.event_id = "mute_statue"
 	run.hp_run = 5
 	run.event_choose("pray")
 	t.eq(run.hp_run, 10, "Tượng Câm: cầu nguyện hồi 5")

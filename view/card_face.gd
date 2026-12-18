@@ -199,7 +199,7 @@ func set_info(i: Dictionary) -> void:
 	_board = bool(i.get("board", false))
 	var id: String = i["id"]
 	var d: Dictionary = Defs.CREATURES[id]
-	var mutated: bool = "huyet_doc" in i.get("slots", [])
+	var mutated: bool = "blood_venom" in i.get("slots", [])
 	_enemy = bool(d.get("enemy", false))
 	_numeral.visible = not _board
 	_name.visible = not _board or _enemy
@@ -293,7 +293,7 @@ func _sigil(tid: String, pos: Vector2, sz: float, slot: bool) -> void:
 	var p := Control.new()
 	_place(p, _r(pos.x, pos.y, sz, sz))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var mut := tid == "huyet_doc"
+	var mut := tid == "blood_venom"
 	var col := VENOM if mut else INK
 	p.draw.connect(func() -> void:
 		var c := p.size * 0.5

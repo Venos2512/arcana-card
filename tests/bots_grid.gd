@@ -17,7 +17,7 @@ static func _transfer_for(b, card: Dictionary, sacs: Array) -> Dictionary:
 		return {}
 	var t: String = opts[0]
 	var plan: Dictionary = b.transfer_plan(card, t)
-	var tr := {"trait": t, "mutate": plan["mutation"], "slot": -1, "mut": plan.get("mut_id", ""), "pact": "xac" if plan["mutation"] else ""}
+	var tr := {"trait": t, "mutate": plan["mutation"], "slot": -1, "mut": plan.get("mut_id", ""), "pact": "flesh" if plan["mutation"] else ""}
 	if plan["mutation"] and plan["mut_slot"] < 0:
 		tr["slot"] = 0
 	elif not plan["mutation"] and plan["plain_slot"] < 0:
@@ -112,8 +112,8 @@ static func apply(b, a: Dictionary) -> Dictionary:
 ## mà tay không có thẻ nào ra được ngay (giá 0).
 static func draw_kind(b) -> String:
 	if b.deck.is_empty() and b.discard.is_empty():
-		return "tin_do"
-	if int(b.get("tin_left") if b.get("tin_left") != null else -1) == 0:
+		return "acolyte"
+	if int(b.get("acolyte_left") if b.get("acolyte_left") != null else -1) == 0:
 		return "deck"
 	if b.units_on(0).size() >= 2:
 		return "deck"
@@ -125,7 +125,7 @@ static func draw_kind(b) -> String:
 		else:
 			needs_blood = true
 	if b.units_on(0).is_empty() and needs_blood and not free:
-		return "tin_do"
+		return "acolyte"
 	return "deck"
 
 static func settle(b) -> void:
@@ -133,7 +133,7 @@ static func settle(b) -> void:
 		b.draw_choice(draw_kind(b))
 	if b.get("pending_pacts") != null:
 		for uid in b.pending_pacts.duplicate():
-			b.choose_pact(uid, "mau")
+			b.choose_pact(uid, "blood")
 
 static func evaluate(b) -> float:
 	var pv: Dictionary = b.preview()
@@ -259,7 +259,7 @@ static func play_run(run) -> Dictionary:
 			run.choose_keep(run.survivors[0]["cid"], run.survivors[0]["traits"][0])
 		var pick := 0
 		for i in run.rewards.size():
-			if run.rewards[i].get("id", "") == "ran":
+			if run.rewards[i].get("id", "") == "viper":
 				pick = i
 		run.choose_reward(pick)
 	return {"ok": true, "won": run.phase == "won"}

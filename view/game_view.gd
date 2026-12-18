@@ -316,7 +316,7 @@ func _make_unit_vis(u: Dictionary, from_card = null, animate_in: bool = false) -
 	blob.visible = quality == 0
 	blob.add_to_group("blob_shadow")
 	root.add_child(blob)
-	var mutated: bool = "huyet_doc" in u["slots"]
+	var mutated: bool = "blood_venom" in u["slots"]
 	cv.lane_i = int(u["lane"])
 	cv.setup(u["id"], mutated, u["side"])
 	if mutated:
@@ -1072,24 +1072,24 @@ func _hint_text() -> String:
 	if battle == null or run == null:
 		return ""
 	var bi: int = battle.battle_index
-	if _board_has("soi_dich"):
+	if _board_has("plague_wolf"):
 		return ""
 	if bi == 0:
-		if _board_has("soi", "hut_mau"):
+		if _board_has("wolf", "lifesteal"):
 			return "Sói mang Hút Máu: mỗi đòn trúng sẽ hồi máu cho bạn."
-		if _hand_has("soi") and _board_has("doi"):
+		if _hand_has("wolf") and _board_has("bat"):
 			return "Hiến tế Dơi để gọi Sói, rồi chọn truyền Hút Máu."
-		if _hand_has("doi"):
+		if _hand_has("bat"):
 			return "Nhấp Dơi, chọn Tín Đồ hiến tế, rồi chọn làn."
 		return ""
 	if bi == 1:
-		if _board_has("soi", "huyet_doc"):
+		if _board_has("wolf", "blood_venom"):
 			return "Sói Huyết Độc tiến hoá sau khi nọc gây sát thương."
-		if _board_has("soi"):
+		if _board_has("wolf"):
 			return ""
-		if _hand_has("soi") and _board_has("ran"):
+		if _hand_has("wolf") and _board_has("viper"):
 			return "Hiến tế Rắn gọi Sói: Nọc Độc gặp Hút Máu sẽ đột biến."
-		if _hand_has("ran"):
+		if _hand_has("viper"):
 			return "Hiến tế Tín Đồ để gọi Rắn Nọc Độc vào làn chưa có địch sắp tới."
 	return ""
 
@@ -1120,9 +1120,9 @@ func warm_up() -> void:
 	var mv := CreatureView.new()
 	board.add_child(mv)
 	mv.position = lane_pos(0, 1)
-	mv.setup("soi", true, 0)
+	mv.setup("wolf", true, 0)
 	_warm_nodes.append(mv)
-	var card := _make_card({"id": "soi", "atk": 3, "hp": 3, "max_hp": 3, "innate": ["san_moi"], "slots": ["", ""]}, 384)
+	var card := _make_card({"id": "wolf", "atk": 3, "hp": 3, "max_hp": 3, "innate": ["predator"], "slots": ["", ""]}, 384)
 	card.position = lane_pos(0, 2)
 	_warm_nodes.append(card)
 	var p := lane_pos(0, 1) + Vector3(0, 0.3, 0)
@@ -1645,7 +1645,7 @@ func _h_heal(e: Dictionary) -> void:
 func _h_poison(e: Dictionary) -> void:
 	if e["target"] == "unit" and units.has(e["uid"]):
 		var v: Dictionary = units[e["uid"]]
-		v["info"]["poison"] = {"turns": e["turns"], "huyet": e["huyet"]}
+		v["info"]["poison"] = {"turns": e["turns"], "vampiric": e["vampiric"]}
 		v["cv"].set_poisoned(true)
 		_refresh_vis(v)
 		fx.poison_cloud(v["cv"].mid_point())
@@ -1708,7 +1708,7 @@ func _h_evolve(e: Dictionary) -> void:
 	cv.set_flash(0.5)
 	await _wait(0.25)
 	v["info"] = e["unit"].duplicate(true)
-	cv.change_form(e["to"], "huyet_doc" in v["info"]["slots"])
+	cv.change_form(e["to"], "blood_venom" in v["info"]["slots"])
 	cv.venom_pulse(1.2)
 	cv.set_pop(1.45)
 	cv.set_rise(1.2)
@@ -1761,7 +1761,7 @@ func _sync_all() -> void:
 			v["root"].position = lane_pos(side, lane)
 			v["plate"].visible = true
 			v["card"].reset_fade()
-			var mutated: bool = "huyet_doc" in u["slots"]
+			var mutated: bool = "blood_venom" in u["slots"]
 			var cv: CreatureView = v["cv"]
 			if cv.cid != u["id"] or cv.mutated != mutated:
 				cv.change_form(u["id"], mutated)

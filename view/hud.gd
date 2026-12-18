@@ -749,13 +749,13 @@ func update_plate(p: Control, d: Dictionary, compact: bool = false) -> void:
 	for e in tr:
 		row.add_child(_icon(e[0], 26, e[1]))
 	if d.get("poison", null) != null:
-		var pr := _icon("trung_doc", 26, false)
+		var pr := _icon("poisoned", 26, false)
 		pr.add_child(_badge_num(int(d["poison"]["turns"])))
 		row.add_child(pr)
 	if d.get("stun", false):
-		row.add_child(_icon("choang", 26, false))
+		row.add_child(_icon("stunned", 26, false))
 	if d.get("shield", false):
-		var sh := _icon("mai_cung", 26, false)
+		var sh := _icon("hard_shell", 26, false)
 		sh.modulate = Color(0.7, 0.9, 1.0)
 		row.add_child(sh)
 
@@ -766,7 +766,7 @@ func _icon(name: String, s: float, inherited: bool) -> Control:
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if name == "huyet_doc":
+	if name == "blood_venom":
 		t.modulate = Color(1.3, 0.7, 0.7)
 	return t
 
@@ -902,7 +902,7 @@ func show_tooltip(info: Dictionary, on_left: bool, extra_lines: Array = []) -> v
 		line.text = "[b][color=#f2c75a]%s[/color][/b] [color=#9aa]( %s )[/color]\n%s" % [Defs.TRAITS[t]["name"], tag, Defs.TRAITS[t]["text"]]
 		v.add_child(line)
 	if info.get("poison", null) != null:
-		v.add_child(_tip_line("[b][color=#7fe070]Trúng Độc[/color][/b]: còn %d lượt. %s" % [int(info["poison"]["turns"]), "Nguồn Huyết Độc: hồi máu cho chủ." if info["poison"].get("huyet", false) else ""]))
+		v.add_child(_tip_line("[b][color=#7fe070]Trúng Độc[/color][/b]: còn %d lượt. %s" % [int(info["poison"]["turns"]), "Nguồn Huyết Độc: hồi máu cho chủ." if info["poison"].get("vampiric", false) else ""]))
 	if info.get("stun", false):
 		v.add_child(_tip_line("[b][color=#9cf]Choáng[/color][/b]: mất đòn đánh kế tiếp."))
 	if info.get("shield", false):
@@ -1240,7 +1240,7 @@ func show_menu(sound_on: bool, hints_on: bool, quality: int = 1) -> String:
 
 const CODEX_INK := Color(0.114, 0.078, 0.047)
 const CODEX_RED := Color(0.42, 0.07, 0.05)
-const CODEX_IDS := ["tin_do", "doi", "soi", "rua", "chuot", "chuot_con", "nhen", "qua", "hon_qua", "ran", "soi_dich", "xuong", "cho_muc", "gac_mo", "nu_tu"]
+const CODEX_IDS := ["acolyte", "bat", "wolf", "turtle", "rat", "rat_pup", "spider", "crow", "crow_spirit", "viper", "plague_wolf", "bone_thrall", "rot_hound", "grave_warden", "mute_nun"]
 
 func _codex_thumb(id: String, known: bool, px: float) -> Control:
 	var f := PanelContainer.new()
@@ -1263,7 +1263,7 @@ func _codex_thumb(id: String, known: bool, px: float) -> Control:
 	return f
 
 func _codex_creature_row(codex, id: String) -> Control:
-	var known: bool = codex.has("creatures", id) or id == "tin_do"
+	var known: bool = codex.has("creatures", id) or id == "acolyte"
 	var d: Dictionary = Defs.CREATURES[id]
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
@@ -1300,7 +1300,7 @@ func _codex_page_creatures(codex, left: Control, right: Control) -> void:
 			vb.add_child(_codex_creature_row(codex, id))
 
 func _codex_page_traits(codex, left: Control, right: Control) -> void:
-	var all := ["hut_mau", "noc_doc", "san_moi", "mai_cung", "sinh_soi", "to_choang", "vong_hon", "lay_dich"]
+	var all := ["lifesteal", "venom", "predator", "hard_shell", "breed", "stun_web", "haunt", "contagion"]
 	for side in 2:
 		var host: Control = left if side == 0 else right
 		var vb := VBoxContainer.new()
@@ -1327,8 +1327,8 @@ func _codex_page_traits(codex, left: Control, right: Control) -> void:
 			vb.add_child(row)
 
 func _codex_page_mutations(codex, left: Control, right: Control) -> void:
-	var mut_known: bool = codex.has("mutations", "huyet_doc")
-	var evo_known: bool = codex.has("evolutions", "soi_dich")
+	var mut_known: bool = codex.has("mutations", "blood_venom")
+	var evo_known: bool = codex.has("evolutions", "plague_wolf")
 	var vl := VBoxContainer.new()
 	vl.add_theme_constant_override("separation", 14)
 	vl.size = left.size
@@ -1339,18 +1339,18 @@ func _codex_page_mutations(codex, left: Control, right: Control) -> void:
 	var hdr := HBoxContainer.new()
 	hdr.alignment = BoxContainer.ALIGNMENT_CENTER
 	hdr.add_theme_constant_override("separation", 14)
-	hdr.add_child(_sigil_tex("hut_mau", 96.0))
+	hdr.add_child(_sigil_tex("lifesteal", 96.0))
 	hdr.add_child(make_label("+", "title", 60, CODEX_RED))
-	hdr.add_child(_sigil_tex("noc_doc", 96.0))
+	hdr.add_child(_sigil_tex("venom", 96.0))
 	hdr.add_child(make_label("=", "title", 60, CODEX_RED))
 	if mut_known:
-		hdr.add_child(_sigil_tex("huyet_doc", 110.0))
+		hdr.add_child(_sigil_tex("blood_venom", 110.0))
 	else:
 		hdr.add_child(make_label("?", "title", 110, CODEX_RED))
 	vl.add_child(hdr)
 	var t1 := ""
 	if mut_known:
-		t1 = "[b][color=#6b1209]Huyết Độc[/color][/b]  (Hút Máu + Nọc Độc)\n%s" % Defs.TRAITS["huyet_doc"]["text"]
+		t1 = "[b][color=#6b1209]Huyết Độc[/color][/b]  (Hút Máu + Nọc Độc)\n%s" % Defs.TRAITS["blood_venom"]["text"]
 	else:
 		t1 = "[b][color=#6b1209]???[/color][/b]  Đột biến chưa được khám phá.\n[i]%s[/i]" % Defs.MUTATION_HINT
 	var r1 := _body(t1, 23, CODEX_INK)
@@ -1366,9 +1366,9 @@ func _codex_page_mutations(codex, left: Control, right: Control) -> void:
 	var ev := HBoxContainer.new()
 	ev.alignment = BoxContainer.ALIGNMENT_CENTER
 	ev.add_theme_constant_override("separation", 14)
-	ev.add_child(_codex_thumb("soi", true, 150.0))
+	ev.add_child(_codex_thumb("wolf", true, 150.0))
 	ev.add_child(make_label("→", "title", 64, CODEX_RED))
-	ev.add_child(_codex_thumb("soi_dich", evo_known, 150.0))
+	ev.add_child(_codex_thumb("plague_wolf", evo_known, 150.0))
 	vr.add_child(ev)
 	var t2 := ""
 	if evo_known:

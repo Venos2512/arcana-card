@@ -49,9 +49,9 @@ static func lane_score(b: Battle, lane: int, id: String) -> float:
 	var en = b.unit_at(1, lane)
 	var threat := lane_threat(b, lane)
 	var s := 0.0
-	if id == "rua":
+	if id == "turtle":
 		return threat * 2.0 + (0.5 if not en.is_empty() else 0.0)
-	if threat >= d["hp"] and not ("mai_cung" in d["innate"]):
+	if threat >= d["hp"] and not ("hard_shell" in d["innate"]):
 		s -= 6.0
 	else:
 		s -= threat * 1.0
@@ -97,9 +97,9 @@ static func score_action(b: Battle, a: Dictionary) -> float:
 	# Quạ / Chuột sinh thêm
 	for uid in a["sacs"]:
 		var uu = b.unit(uid)
-		if "vong_hon" in uu["innate"]:
+		if "haunt" in uu["innate"]:
 			s += 1.5
-		if "sinh_soi" in uu["innate"]:
+		if "breed" in uu["innate"]:
 			s += 0.5
 	var tr: Dictionary = a["transfer"]
 	if not tr.is_empty():
@@ -107,7 +107,7 @@ static func score_action(b: Battle, a: Dictionary) -> float:
 			s += 6.0
 		else:
 			s += 1.5
-	if d["cost"] == 0 and id == "tin_do":
+	if d["cost"] == 0 and id == "acolyte":
 		# làm lá chắn 1 máu trước kẻ mạnh nhất và để dành làm vật hiến tế
 		return 1.0 + lane_threat(b, a["lane"]) * 0.9 + (0.4 if not b.unit_at(1, a["lane"]).is_empty() else 0.0)
 	s += lane_score(b, a["lane"], id) * 0.6
@@ -178,13 +178,13 @@ static func random_turn(b: Battle, rng: RandomNumberGenerator) -> void:
 static func intended_turn(b: Battle, run: RunState, rng: RandomNumberGenerator) -> void:
 	var bi := run.battle_index
 	if bi == 0 and b.turn == 1:
-		_scripted_play(b, "doi", "tin_do", false, "")
+		_scripted_play(b, "bat", "acolyte", false, "")
 	elif bi == 0 and b.turn == 2:
-		_scripted_play(b, "soi", "doi", false, "hut_mau")
+		_scripted_play(b, "wolf", "bat", false, "lifesteal")
 	elif bi == 1 and b.turn == 1:
-		_scripted_play(b, "ran", "tin_do", false, "")
+		_scripted_play(b, "viper", "acolyte", false, "")
 	elif bi == 1 and b.turn == 2:
-		_scripted_play(b, "soi", "ran", true, "noc_doc")
+		_scripted_play(b, "wolf", "viper", true, "venom")
 	_free_cards_only(b)
 	greedy_turn_protect(b, rng)
 
@@ -216,7 +216,7 @@ static func _scripted_play(b: Battle, card_id: String, sac_id: String, mutate: b
 
 static func _free_cards_only(b: Battle) -> void:
 	# Rùa và Chuột miễn phí vào làn tốt nhất
-	for id in ["rua", "chuot"]:
+	for id in ["turtle", "rat"]:
 		for c in b.hand.duplicate():
 			if c["id"] == id:
 				var lanes = b.valid_lanes([])
@@ -241,7 +241,7 @@ static func greedy_turn_protect(b: Battle, rng: RandomNumberGenerator) -> void:
 			var skip := false
 			for uid in a["sacs"]:
 				var uu = b.unit(uid)
-				if uu["id"] in ["soi", "soi_dich"] and ("huyet_doc" in uu["slots"] or "hut_mau" in uu["slots"]):
+				if uu["id"] in ["wolf", "plague_wolf"] and ("blood_venom" in uu["slots"] or "lifesteal" in uu["slots"]):
 					skip = true
 			if skip:
 				continue
@@ -299,9 +299,9 @@ static func run_game(seed: int, policy: String, codex) -> Dictionary:
 		"intended":
 			var done := false
 			for s in run.survivors:
-				if s["id"] in ["soi", "soi_dich"] and "hut_mau" in s["traits"]:
-					run.choose_keep(s["cid"], "hut_mau")
-					res["kept"] = "hut_mau"
+				if s["id"] in ["wolf", "plague_wolf"] and "lifesteal" in s["traits"]:
+					run.choose_keep(s["cid"], "lifesteal")
+					res["kept"] = "lifesteal"
 					done = true
 					break
 			if not done:
@@ -325,7 +325,7 @@ static func run_game(seed: int, policy: String, codex) -> Dictionary:
 	match policy:
 		"intended":
 			for i in run.rewards.size():
-				if run.rewards[i]["kind"] == "card" and run.rewards[i]["id"] == "ran":
+				if run.rewards[i]["kind"] == "card" and run.rewards[i]["id"] == "viper":
 					pick = i
 		"greedy":
 			var bestv := -1.0
@@ -339,7 +339,7 @@ static func run_game(seed: int, policy: String, codex) -> Dictionary:
 			pick = rng.randi_range(0, run.rewards.size() - 1)
 	run.choose_reward(pick)
 	var b2 = run.new_battle()
-	res["lent"] = run.lent_ran
+	res["lent"] = run.lent_viper
 	var r2 := play_battle(b2, run, policy, rng)
 	res["b2_turns"] = r2["turns"]
 	res["evolved_b2"] = r2["evolved"] > 0

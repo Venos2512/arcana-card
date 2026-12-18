@@ -98,7 +98,7 @@ func _begin_battle() -> void:
 	var b = run.new_battle()
 	game.start_battle(b, run, codex)
 	game.interactive = true
-	if run.battle_index == 1 and run.lent_ran:
+	if run.battle_index == 1 and run.lent_viper:
 		await hud.show_info("Rắn được cho mượn", "Bạn chưa chọn Rắn Nọc Độc làm phần thưởng, nên Rắn Nọc Độc được [b]cho mượn trong trận này[/b] để bạn vẫn thấy được đột biến. Nó sẽ không ở lại bộ bài.", "Tiếp tục", 760.0)
 	var evs: Array = b.start()
 	await game.replay(evs)
@@ -113,7 +113,7 @@ func _on_battle_finished(winner: int) -> void:
 		"won":
 			flow = "end"
 			var extra := ""
-			if codex.has("evolutions", "soi_dich"):
+			if codex.has("evolutions", "plague_wolf"):
 				extra = "\nBạn đã chứng kiến Sói tiến hoá thành Sói Dịch."
 			elif codex.has("mutations", Defs.MUTATION_ID):
 				extra = "\nBạn đã khám phá đột biến Huyết Độc."
@@ -197,7 +197,8 @@ func _warm_up() -> void:
 	var paths: Array = []
 	# bản web không có luồng: nạp đồng bộ từng tệp (mỗi khung hình một tệp để màn hình chờ vẫn chạy)
 	var threaded: bool = (not OS.has_feature("web")) or OS.has_feature("threads")
-	for id in Defs.CREATURES.keys():
+	for cid in Defs.CREATURES.keys():
+		var id := Defs.asset_id(cid)
 		for p in ["res://assets/models/%s.glb" % id, "res://assets/art/cards/%s.png" % id, "res://assets/art/cards/%s_huyetdoc.png" % id]:
 			if ResourceLoader.exists(p):
 				paths.append(p)

@@ -22,12 +22,12 @@ const ROWS := 5
 const CELLS := 20
 const MID := 2
 ## Kiểu đánh theo loài (mặc định: thẳng).
-const STYLE := {"doi": "bay", "qua": "bay", "hon_qua": "bay",
-	"ran": "xuyen", "soi_dich": "xuyen",
-	"thieu_than": "bay", "cu_meo": "bay", "ma_lai": "bay", "thuong_luong": "xuyen"}
-const STYLE_NAME := {"bay": "Bay", "xuyen": "Xuyên"}
-const STYLE_TEXT := {"bay": "Bay: đánh được từ bất kỳ hàng nào, kể cả khi có quân mình đứng trước.",
-	"xuyen": "Xuyên: trúng thêm kẻ địch đứng ngay sau mục tiêu trong cùng làn."}
+const STYLE := {"bat": "flying", "crow": "flying", "crow_spirit": "flying",
+	"viper": "piercing", "plague_wolf": "piercing",
+	"moth": "flying", "owl": "flying", "flying_head": "flying", "river_serpent": "piercing"}
+const STYLE_NAME := {"flying": "Bay", "piercing": "Xuyên"}
+const STYLE_TEXT := {"flying": "Bay: đánh được từ bất kỳ hàng nào, kể cả khi có quân mình đứng trước.",
+	"piercing": "Xuyên: trúng thêm kẻ địch đứng ngay sau mục tiêu trong cùng làn."}
 ## Làn của kịch bản (đã là 4 làn).
 const LANE_MAP := [0, 1, 2, 3]
 ## Triệu Hồi Sư địch thêm máu so với bản 4 làn (đánh người khó hơn nhưng địch cũng vào chậm hơn).
@@ -46,7 +46,7 @@ static var RANGE := 2
 ## Bay đánh Triệu Hồi Sư khi không đứng ở hàng giữa: sát thương tối đa.
 static var FLY_SUMMONER_CAP := 1
 ## Số thẻ trong bộ Tín Đồ mỗi trận (chỉ áp dụng draw_mode "choose"; "auto" vẫn vô hạn).
-static var TIN_DECK := 8
+static var ACOLYTE_DECK := 8
 func _max_arrivals() -> int:
 	if DOUBLE_EVERY > 0 and turn % DOUBLE_EVERY == 0:
 		return 2
@@ -78,7 +78,7 @@ var log: Array = []
 var discard: Array = []                     # thẻ phép đã dùng; trộn lại khi hết bài
 var draw_mode := "auto"                     # auto: rút 1 + Tín Đồ mỗi lượt | choose: chọn rút bài HOẶC lấy Tín Đồ
 var can_draw := false                       # draw_mode choose: còn quyền chọn rút lượt này
-var tin_left := -1                          # số Tín Đồ còn trong bộ Tín Đồ (-1 = vô hạn)
+var acolyte_left := -1                          # số Tín Đồ còn trong bộ Tín Đồ (-1 = vô hạn)
 var pending_pacts: Array = []               # uid sinh vật vừa tiến hoá, chờ chọn khế ước
 var boss := {}                              # Defs.BOSSES[id] + {"id"}; rỗng nếu không phải trận trùm
 var boss_intent := {}                       # kỹ năng trùm sẽ kích hoạt ở lượt địch này: {kind, row?}
@@ -92,7 +92,7 @@ var stats := {"mutations": 0, "evolutions": 0, "evolved_turn": -1}
 
 var _next_uid := 1
 var _next_qid := 1
-var _next_tin_cid := 100000
+var _next_token_cid := 100000
 var _pending: Array = []
 var _out: Array = []
 
@@ -119,7 +119,7 @@ func setup(params: Dictionary) -> void:
 	if params.get("shuffle", true):
 		_shuffle(deck)
 	draw_mode = String(params.get("draw_mode", "auto"))
-	tin_left = int(params.get("tin_deck", TIN_DECK)) if draw_mode == "choose" else -1
+	acolyte_left = int(params.get("acolyte_deck", ACOLYTE_DECK)) if draw_mode == "choose" else -1
 	army = int(params.get("army", -1))
 	for i in int(params.get("opening", 0)):
 		if not deck.is_empty():
@@ -134,10 +134,10 @@ func setup(params: Dictionary) -> void:
 			max_hp[E] = hp[E]
 		if boss["skill"] == "push":
 			roots_grow = true
-	var w: Dictionary = Defs.WAVES.get(battle_index, {"scripted": [], "pool": ["xuong"]})
+	var w: Dictionary = Defs.WAVES.get(battle_index, {"scripted": [], "pool": ["bone_thrall"]})
 	scripted = params.get("scripted", w["scripted"])
 	pool = params.get("pool", w["pool"])
-	var su: Array = params.get("start_units", [{"id": "tin_do", "lane": 1}])
+	var su: Array = params.get("start_units", [{"id": "acolyte", "lane": 1}])
 	for s in su:
 		_new_unit(s["id"], P, int(s.get("cell", cell_of(4, mini(int(s["lane"]), LANES - 1)))), -1, ["", ""], 0)
 	# ô nghi lễ: "tiles" = [{cell, id}] cố định (test), hoặc "terrain" = bộ ô để sinh ngẫu nhiên theo seed
@@ -157,14 +157,14 @@ func setup(params: Dictionary) -> void:
 	if not boss.is_empty() and boss["skill"] == "candles":
 		var have := 0
 		for c in tiles:
-			if tiles[c]["id"] == "nen":
+			if tiles[c]["id"] == "candle":
 				have += 1
 		var tries := 0
 		while have < 2 and tries < 40:
 			tries += 1
 			var c := cell_of(rng.randi_range(1, 3), rng.randi_range(0, LANES - 1))
 			if not tiles.has(c) and board[P][c] == 0:
-				tiles[c] = {"id": "nen", "lit": true}
+				tiles[c] = {"id": "candle", "lit": true}
 				have += 1
 	phase = "setup"
 	turn = 0
@@ -177,13 +177,13 @@ func _gen_tiles(tile_pool: Array) -> void:
 	for i in n:
 		var id: String = ids[i]
 		# địa hình biến đổi: cờ của cả trận, không phải ô
-		if id == "nuoc_dang":
+		if id == "flood":
 			flood = true
 			continue
-		if id == "re_moc":
+		if id == "root_growth":
 			roots_grow = true
 			continue
-		if id == "mach_re":
+		if id == "root_link":
 			_gen_root_pair()
 			continue
 		var cands: Array = []
@@ -192,25 +192,25 @@ func _gen_tiles(tile_pool: Array) -> void:
 				continue
 			var r := row_of(c)
 			match id:
-				"huyet_mo", "bui_gai":
+				"grave", "thorns":
 					if r >= 1 and r <= 3:
 						cands.append(c)
-				"bong_toi":
+				"darkness":
 					if r >= 2:
 						cands.append(c)
-				"go_cao":
+				"high_ground":
 					if r >= 2 and r <= 3:
 						cands.append(c)
-				"nen":
+				"candle":
 					if r >= 1 and r <= 3:
 						cands.append(c)
-				"ban_tho":
+				"altar":
 					if r >= 3:
 						cands.append(c)
-				"dat_thanh":
+				"holy_ground":
 					if r == MID:
 						cands.append(c)
-				"cot_da":
+				"pillar":
 					if (r == 1 or r == 3) and board[P][c] == 0 and board[E][c] == 0:
 						cands.append(c)
 		if cands.is_empty():
@@ -233,8 +233,8 @@ func _gen_root_pair(ttl: int = -1) -> void:
 			return
 
 func _make_pair(a: int, b: int, ttl: int) -> void:
-	tiles[a] = {"id": "mach_re", "lit": true, "pair": b}
-	tiles[b] = {"id": "mach_re", "lit": true, "pair": a}
+	tiles[a] = {"id": "root_link", "lit": true, "pair": b}
+	tiles[b] = {"id": "root_link", "lit": true, "pair": a}
 	if ttl > 0:
 		tiles[a]["ttl"] = ttl
 		tiles[b]["ttl"] = ttl
@@ -244,7 +244,7 @@ func tile_id(c: int) -> String:
 
 ## Mạch Rễ còn thông: không đầu nào có địch đứng.
 func root_partner(c: int) -> int:
-	if not tiles.has(c) or tiles[c]["id"] != "mach_re" or not tiles[c].has("pair"):
+	if not tiles.has(c) or tiles[c]["id"] != "root_link" or not tiles[c].has("pair"):
 		return -1
 	var o: int = tiles[c]["pair"]
 	if board[E][c] != 0 or board[E][o] != 0:
@@ -252,10 +252,10 @@ func root_partner(c: int) -> int:
 	return o
 
 func hidden(u: Dictionary) -> bool:
-	return tile_id(u["lane"]) == "bong_toi"
+	return tile_id(u["lane"]) == "darkness"
 
 func is_lit_candle(c: int) -> bool:
-	return tiles.has(c) and tiles[c]["id"] == "nen" and tiles[c]["lit"]
+	return tiles.has(c) and tiles[c]["id"] == "candle" and tiles[c]["lit"]
 
 func _copy_cards(cards: Array) -> Array:
 	var out: Array = []
@@ -309,7 +309,7 @@ static func zone_rows(side: int) -> Array:
 	return [3, 4] if side == P else [0, 1]
 
 func is_empty_cell(c: int) -> bool:
-	return c >= 0 and c < CELLS and board[P][c] == 0 and board[E][c] == 0 and tile_id(c) != "cot_da"
+	return c >= 0 and c < CELLS and board[P][c] == 0 and board[E][c] == 0 and tile_id(c) != "pillar"
 
 func _grid_neighbors(c: int) -> Array:
 	var out: Array = []
@@ -330,8 +330,8 @@ func neighbors(c: int) -> Array:
 	return out
 
 func style_of(u: Dictionary) -> String:
-	if tile_id(u["lane"]) == "go_cao":
-		return "bay"
+	if tile_id(u["lane"]) == "high_ground":
+		return "flying"
 	return STYLE.get(u["id"], "")
 
 ## Kẻ địch gần nhất phía trước ô c trong cùng làn (đối với phe side), hoặc {}.
@@ -339,7 +339,7 @@ func first_enemy_ahead(side: int, c: int) -> Dictionary:
 	var opp := 1 - side
 	var r := row_of(c) + fwd(side)
 	while r >= 0 and r < ROWS:
-		if tile_id(cell_of(r, lane_of(c))) == "cot_da":
+		if tile_id(cell_of(r, lane_of(c))) == "pillar":
 			return {}
 		var uid: int = board[opp][cell_of(r, lane_of(c))]
 		if uid != 0 and not hidden(units[uid]):
@@ -351,7 +351,7 @@ func first_enemy_ahead(side: int, c: int) -> Dictionary:
 func lane_open_ahead(side: int, c: int) -> bool:
 	var r := row_of(c) + fwd(side)
 	while r >= 0 and r < ROWS:
-		if tile_id(cell_of(r, lane_of(c))) == "cot_da":
+		if tile_id(cell_of(r, lane_of(c))) == "pillar":
 			return false
 		r += fwd(side)
 	return true
@@ -378,7 +378,7 @@ func attackers(side: int) -> Array:
 			var u: Dictionary = units[uid]
 			if hidden(u):
 				continue
-			if u == front or style_of(u) == "bay":
+			if u == front or style_of(u) == "flying":
 				out.append(u)
 	return out
 
@@ -399,7 +399,7 @@ func units_on(side: int) -> Array:
 	return out
 
 ## Đột biến mang sẵn khả năng của đặc tính gốc (cặp đã bị tiêu thụ).
-const IMPLIED := {"to_choang": ["to_doc"], "mai_cung": ["to_da"], "vong_hon": ["hon_doi"], "sinh_soi": ["mau_bay"]}
+const IMPLIED := {"stun_web": ["venom_web"], "hard_shell": ["stone_nest"], "haunt": ["hungry_ghost"], "breed": ["brood_swarm"]}
 
 func has_trait(u: Dictionary, t: String) -> bool:
 	if t in u["innate"] or t in u["slots"]:
@@ -471,7 +471,7 @@ func _new_unit(id: String, side: int, lane: int, cid: int, slots: Array, born: i
 		"dug": -1, "moved_turn": -1, "roots": 0, "hp_loss": 0,
 		"evo": {}, "pacts": [], "marked": false, "temp_mark": -1, "web_used": -1,
 	}
-	u["shield"] = has_trait(u, "mai_cung")
+	u["shield"] = has_trait(u, "hard_shell")
 	_next_uid += 1
 	units[u["uid"]] = u
 	board[side][lane] = u["uid"]
@@ -493,10 +493,10 @@ func debug_place(side: int, lane: int, id: String, opts: Dictionary = {}) -> Dic
 	return u
 
 func debug_card(id: String, slots: Array = ["", ""], extra: Dictionary = {}) -> Dictionary:
-	var c := {"cid": _next_tin_cid, "id": id, "slots": slots.duplicate(), "lent": false}
+	var c := {"cid": _next_token_cid, "id": id, "slots": slots.duplicate(), "lent": false}
 	for k in extra:
 		c[k] = extra[k]
-	_next_tin_cid += 1
+	_next_token_cid += 1
 	hand.append(c)
 	return c
 
@@ -521,21 +521,21 @@ func _begin_player_turn() -> void:
 	_flush_spawns([])
 	for u in units_on(P):
 		# Bén Rễ: đứng yên cả lượt trước thì +1 máu tối đa
-		if has_trait(u, "ben_re") and u["born"] < turn - 1 and u["moved_turn"] != turn - 1 and u["roots"] < 3:
+		if has_trait(u, "take_root") and u["born"] < turn - 1 and u["moved_turn"] != turn - 1 and u["roots"] < 3:
 			u["roots"] += 1
 			u["max_hp"] += 1
 			u["hp"] += 1
 			_ev({"t": "root", "uid": u["uid"], "lane": u["lane"], "side": P, "unit": _snap(u)})
 		# Mai Tái Sinh
-		if has_trait(u, "mai_hoi") and not u["shield"]:
+		if has_trait(u, "shell_regrowth") and not u["shield"]:
 			u["shield"] = true
 			_ev({"t": "shield_up", "uid": u["uid"], "lane": u["lane"], "side": P, "unit": _snap(u)})
 		# Chúa Đàn
-		if has_trait(u, "chuot_chua"):
-			_pending.append({"id": "chuot_con", "side": P, "lane": u["lane"], "from": u["uid"],
-				"slots": ["bay_dan", ""] if has_trait(u, "mau_bay") else ["", ""]})
+		if has_trait(u, "rat_king"):
+			_pending.append({"id": "rat_pup", "side": P, "lane": u["lane"], "from": u["uid"],
+				"slots": ["swarm", ""] if has_trait(u, "brood_swarm") else ["", ""]})
 		# Tơ Độc giăng lại sau 3 lượt
-		if has_trait(u, "to_doc") and not u["web"] and u["web_used"] >= 0 and turn - int(u["web_used"]) >= 3:
+		if has_trait(u, "venom_web") and not u["web"] and u["web_used"] >= 0 and turn - int(u["web_used"]) >= 3:
 			_arm_web(u)
 		if u["born"] < turn:
 			_evo_tick(u, "turns")
@@ -549,10 +549,10 @@ func _begin_player_turn() -> void:
 	if turn >= 2:
 		if draw_mode == "choose":
 			# cả hai bộ đều hết thì không còn gì để chọn
-			can_draw = tin_left != 0 or not deck.is_empty() or not discard.is_empty()
+			can_draw = acolyte_left != 0 or not deck.is_empty() or not discard.is_empty()
 		else:
 			_draw_from_deck()
-			_give_tin_do()
+			_give_acolyte()
 	_boss_announce()
 	_schedule_wave()
 
@@ -569,15 +569,15 @@ func _draw_from_deck() -> bool:
 	_ev({"t": "draw", "cid": c["cid"], "id": c["id"], "from": "deck", "slots": c["slots"].duplicate(), "deck_count": deck.size()})
 	return true
 
-func _give_tin_do() -> bool:
-	if tin_left == 0:
+func _give_acolyte() -> bool:
+	if acolyte_left == 0:
 		return false
-	if tin_left > 0:
-		tin_left -= 1
-	var tin := {"cid": _next_tin_cid, "id": "tin_do", "slots": ["", ""], "lent": false}
-	_next_tin_cid += 1
-	hand.append(tin)
-	_ev({"t": "draw", "cid": tin["cid"], "id": "tin_do", "from": "free", "slots": ["", ""], "deck_count": deck.size(), "tin_count": tin_left})
+	if acolyte_left > 0:
+		acolyte_left -= 1
+	var acolyte := {"cid": _next_token_cid, "id": "acolyte", "slots": ["", ""], "lent": false}
+	_next_token_cid += 1
+	hand.append(acolyte)
+	_ev({"t": "draw", "cid": acolyte["cid"], "id": "acolyte", "from": "free", "slots": ["", ""], "deck_count": deck.size(), "acolyte_count": acolyte_left})
 	return true
 
 ## draw_mode "choose": mỗi lượt chọn rút 1 thẻ từ bộ bài ("deck") HOẶC lấy 1 Tín Đồ ("tin_do").
@@ -586,14 +586,14 @@ func draw_choice(kind: String) -> Dictionary:
 		return {"ok": false, "reason": "Đã rút lượt này.", "events": []}
 	if kind == "deck" and deck.is_empty() and discard.is_empty():
 		return {"ok": false, "reason": "Bộ bài đã hết.", "events": []}
-	if kind == "tin_do" and tin_left == 0:
+	if kind == "acolyte" and acolyte_left == 0:
 		return {"ok": false, "reason": "Bộ Tín Đồ đã hết.", "events": []}
 	_out = []
 	can_draw = false
 	if kind == "deck":
 		_draw_from_deck()
 	else:
-		_give_tin_do()
+		_give_acolyte()
 	return {"ok": true, "reason": "", "events": _finish()}
 
 ## Ô tạm thời (tạo bằng phép) hết hạn.
@@ -624,13 +624,13 @@ func _terrain_cycle() -> void:
 	if roots_grow:
 		if root_warn >= 0:
 			if is_empty_cell(root_warn) and not tiles.has(root_warn):
-				tiles[root_warn] = {"id": "cot_da", "lit": true}
+				tiles[root_warn] = {"id": "pillar", "lit": true}
 				_ev({"t": "pillar_grow", "lane": root_warn})
 			root_warn = -1
 		elif turn % 2 == 0:
 			var n := 0
 			for c in tiles:
-				if tiles[c]["id"] == "cot_da":
+				if tiles[c]["id"] == "pillar":
 					n += 1
 			var cands: Array = []
 			for c in CELLS:
@@ -734,17 +734,17 @@ func _boss_act() -> void:
 ## Đặc tính tinh anh đầu lượt địch.
 func _elite_start() -> void:
 	for u in units_on(E):
-		if has_trait(u, "thap_sang"):
+		if has_trait(u, "kindle"):
 			for nb in _grid_neighbors(u["lane"]):
 				if is_empty_cell(nb) and not tiles.has(nb):
-					tiles[nb] = {"id": "nen", "lit": true}
+					tiles[nb] = {"id": "candle", "lit": true}
 					_ev({"t": "candle_lit", "lane": nb, "uid": u["uid"], "side": E})
 					break
-		if has_trait(u, "ap_trung") and turn % 2 == 0 and int(u.get("eggs", 0)) < 3:
+		if has_trait(u, "brood") and turn % 2 == 0 and int(u.get("eggs", 0)) < 3:
 			var behind: int = u["lane"] - LANES
 			if behind >= 0 and is_empty_cell(behind):
 				u["eggs"] = int(u.get("eggs", 0)) + 1
-				_pending.append({"id": "gioi", "side": E, "lane": behind, "from": u["uid"]})
+				_pending.append({"id": "maggot", "side": E, "lane": behind, "from": u["uid"]})
 	_flush_spawns([])
 
 func _schedule_wave() -> void:
@@ -854,7 +854,7 @@ func _advance_enemies() -> void:
 			if uid == 0:
 				continue
 			var to := cell_of(r + 1, l)
-			if not is_empty_cell(to) or tile_id(to) == "dat_thanh":
+			if not is_empty_cell(to) or tile_id(to) == "holy_ground":
 				continue
 			var u: Dictionary = units[uid]
 			board[E][c] = 0
@@ -884,7 +884,7 @@ func _enter_arrivals() -> void:
 ## Tơ Choáng đang giăng: kẻ địch đầu tiên trở thành đối thủ gần nhất của Nhện trong làn bị choáng.
 func _web_check_arrival(arr: Dictionary) -> void:
 	for m in units_on(P):
-		if m["web"] and has_trait(m, "to_choang") and lane_of(m["lane"]) == lane_of(arr["lane"]):
+		if m["web"] and has_trait(m, "stun_web") and lane_of(m["lane"]) == lane_of(arr["lane"]):
 			if arr["alive"] and first_enemy_ahead(P, m["lane"]) == arr:
 				_stun(arr, m)
 				return
@@ -908,7 +908,7 @@ func _attack(u: Dictionary) -> void:
 	if t.is_empty():
 		# Áp sát: chỉ đứng ở hàng giữa (hoặc kiểu Bay) mới với tới Triệu Hồi Sư
 		var at_mid := row_of(u["lane"]) == MID
-		if not at_mid and style_of(u) != "bay":
+		if not at_mid and style_of(u) != "flying":
 			return
 		if not lane_open_ahead(side, u["lane"]):
 			_ev({"t": "attack_walled", "uid": u["uid"], "lane": u["lane"], "side": side})
@@ -927,7 +927,7 @@ func _attack(u: Dictionary) -> void:
 		t = guard
 	_ev({"t": "attack", "uid": u["uid"], "lane": u["lane"], "side": side, "target": "unit", "target_uid": t["uid"], "target_cell": t["lane"], "support": support_bonus(u)})
 	_strike(u, t, opp)
-	if style_of(u) == "xuyen" and phase != "over" and u["alive"]:
+	if style_of(u) == "piercing" and phase != "over" and u["alive"]:
 		var behind := first_enemy_ahead(side, t["lane"]) if t["alive"] else {}
 		if t["alive"] == false:
 			# mục tiêu đã chết: ô trống, tìm tiếp từ vị trí cũ của nó
@@ -938,7 +938,7 @@ func _attack(u: Dictionary) -> void:
 
 ## Che Chắn: đồng minh ở ô kề trái/phải của mục tiêu có Che Chắn thì nhận đòn thay.
 func _guard_for(t: Dictionary) -> Dictionary:
-	if has_trait(t, "che_chan"):
+	if has_trait(t, "guardian"):
 		return {}
 	var c: int = t["lane"]
 	for d in [-1, 1]:
@@ -946,7 +946,7 @@ func _guard_for(t: Dictionary) -> Dictionary:
 		if l < 0 or l >= LANES:
 			continue
 		var g := unit_at(t["side"], cell_of(row_of(c), l))
-		if not g.is_empty() and g["alive"] and has_trait(g, "che_chan"):
+		if not g.is_empty() and g["alive"] and has_trait(g, "guardian"):
 			return g
 	return {}
 
@@ -956,16 +956,16 @@ func _strike(u: Dictionary, t: Dictionary, opp: int) -> void:
 		t["shield"] = false
 		_ev({"t": "blocked", "uid": tid, "lane": t["lane"], "side": t["side"], "src": u["uid"]})
 		_evo_tick(t, "blocks")
-		if has_trait(t, "to_da"):
-			_pending.append({"id": "chuot_con", "side": t["side"], "lane": t["lane"], "from": tid,
-				"slots": ["bay_dan", ""] if has_trait(t, "mau_bay") else ["", ""]})
+		if has_trait(t, "stone_nest"):
+			_pending.append({"id": "rat_pup", "side": t["side"], "lane": t["lane"], "from": tid,
+				"slots": ["swarm", ""] if has_trait(t, "brood_swarm") else ["", ""]})
 		return
 	var atk: int = power(u)
-	if has_trait(u, "san_moi") and t["hp"] < t["max_hp"]:
+	if has_trait(u, "predator") and t["hp"] < t["max_hp"]:
 		atk += 1
-	if has_trait(u, "rinh_rap") and (t["stun"] or t["poison"] != null):
+	if has_trait(u, "ambush") and (t["stun"] or t["poison"] != null):
 		atk += 2
-	if tile_id(t["lane"]) == "go_cao":
+	if tile_id(t["lane"]) == "high_ground":
 		atk += 1
 	var dmg: int = mini(atk, t["hp"])
 	t["hp"] -= dmg
@@ -974,7 +974,7 @@ func _strike(u: Dictionary, t: Dictionary, opp: int) -> void:
 	_after_damage(u, t, opp)
 	if dmg > 0:
 		_evo_tick(u, "hits")
-	if dmg > 0 and has_trait(t, "da_doc") and u["alive"]:
+	if dmg > 0 and has_trait(t, "toxic_skin") and u["alive"]:
 		_poison_unit(u, t, false)
 	if t["hp"] <= 0:
 		_remove(t, "combat")
@@ -985,15 +985,15 @@ func _after_damage(u: Dictionary, target, opp: int) -> void:
 	if phase == "over":
 		return
 	var side: int = u["side"]
-	if has_trait(u, "hut_mau"):
-		_heal(side, 1, u["uid"], "hut_mau")
-	var huyet := has_trait(u, "huyet_doc")
-	if huyet or has_trait(u, "noc_doc"):
+	if has_trait(u, "lifesteal"):
+		_heal(side, 1, u["uid"], "lifesteal")
+	var vampiric := has_trait(u, "blood_venom")
+	if vampiric or has_trait(u, "venom"):
 		if target == null:
-			_poison_summoner(opp, u, huyet)
+			_poison_summoner(opp, u, vampiric)
 		elif target["hp"] > 0:
-			_poison_unit(target, u, huyet)
-	if has_trait(u, "lay_dich"):
+			_poison_unit(target, u, vampiric)
+	if has_trait(u, "contagion"):
 		# lây sang kẻ địch đứng hai bên mục tiêu (cùng hàng); đánh thẳng người thì lây kẻ đứng đầu hai làn bên
 		var spread: Array = []
 		if target != null:
@@ -1009,23 +1009,23 @@ func _after_damage(u: Dictionary, target, opp: int) -> void:
 					spread.append(front_unit(opp, l))
 		for n in spread:
 			if not n.is_empty():
-				_poison_unit(n, u, huyet)
+				_poison_unit(n, u, vampiric)
 
-func _poison_unit(t: Dictionary, src: Dictionary, huyet: bool) -> void:
+func _poison_unit(t: Dictionary, src: Dictionary, vampiric: bool) -> void:
 	if not t["alive"]:
 		return
 	var old = t["poison"]
-	var h: bool = huyet or (old != null and old["huyet"])
-	var s: int = src["uid"] if (huyet or old == null or not old["huyet"]) else old["src"]
-	t["poison"] = {"turns": 2, "huyet": h, "src": s, "src_side": src["side"]}
-	_ev({"t": "poison", "target": "unit", "uid": t["uid"], "side": t["side"], "lane": t["lane"], "turns": 2, "huyet": h})
+	var h: bool = vampiric or (old != null and old["vampiric"])
+	var s: int = src["uid"] if (vampiric or old == null or not old["vampiric"]) else old["src"]
+	t["poison"] = {"turns": 2, "vampiric": h, "src": s, "src_side": src["side"]}
+	_ev({"t": "poison", "target": "unit", "uid": t["uid"], "side": t["side"], "lane": t["lane"], "turns": 2, "vampiric": h})
 
-func _poison_summoner(side: int, src: Dictionary, huyet: bool) -> void:
+func _poison_summoner(side: int, src: Dictionary, vampiric: bool) -> void:
 	var old = summoner_poison[side]
-	var h: bool = huyet or (old != null and old["huyet"])
-	var s: int = src["uid"] if (huyet or old == null or not old["huyet"]) else old["src"]
-	summoner_poison[side] = {"turns": 2, "huyet": h, "src": s, "src_side": src["side"]}
-	_ev({"t": "poison", "target": "summoner", "uid": 0, "side": side, "lane": -1, "turns": 2, "huyet": h})
+	var h: bool = vampiric or (old != null and old["vampiric"])
+	var s: int = src["uid"] if (vampiric or old == null or not old["vampiric"]) else old["src"]
+	summoner_poison[side] = {"turns": 2, "vampiric": h, "src": s, "src_side": src["side"]}
+	_ev({"t": "poison", "target": "summoner", "uid": 0, "side": side, "lane": -1, "turns": 2, "vampiric": h})
 
 func _tick_poison(side: int) -> void:
 	for l in CELLS:
@@ -1058,10 +1058,10 @@ func _tick_poison(side: int) -> void:
 
 ## Độc đã gây sát thương: Huyết Độc hồi máu (kể cả nguồn đã chết); đánh dấu tiến trình tiến hoá.
 func _poison_effects(p: Dictionary) -> void:
-	if p["huyet"]:
-		_heal(p["src_side"], 1, p["src"], "huyet_doc")
+	if p["vampiric"]:
+		_heal(p["src_side"], 1, p["src"], "blood_venom")
 	var src := unit(p["src"])
-	if not src.is_empty() and src["alive"] and p["huyet"]:
+	if not src.is_empty() and src["alive"] and p["vampiric"]:
 		src["poison_dealt"] = true
 		_evo_tick(src, "poison")
 
@@ -1114,29 +1114,29 @@ func _remove(u: Dictionary, cause: String) -> void:
 			_ev({"t": "mark", "lane": u["lane"]})
 	else:
 		_ev({"t": "death", "uid": u["uid"], "lane": u["lane"], "side": u["side"], "id": u["id"], "cause": cause})
-	if has_trait(u, "vong_hon"):
-		var hs: Array = ["hut_mau", ""] if has_trait(u, "hon_doi") else ["", ""]
-		for i in (3 if has_trait(u, "tang_le") else 2):
-			_pending.append({"id": "hon_qua", "side": u["side"], "lane": u["lane"], "from": u["uid"], "slots": hs})
-	if cause == "sacrifice" and has_trait(u, "sinh_soi"):
-		_pending.append({"id": "chuot_con", "side": u["side"], "lane": u["lane"], "from": u["uid"],
-			"slots": ["bay_dan", ""] if has_trait(u, "mau_bay") else ["", ""]})
+	if has_trait(u, "haunt"):
+		var hs: Array = ["lifesteal", ""] if has_trait(u, "hungry_ghost") else ["", ""]
+		for i in (3 if has_trait(u, "funeral") else 2):
+			_pending.append({"id": "crow_spirit", "side": u["side"], "lane": u["lane"], "from": u["uid"], "slots": hs})
+	if cause == "sacrifice" and has_trait(u, "breed"):
+		_pending.append({"id": "rat_pup", "side": u["side"], "lane": u["lane"], "from": u["uid"],
+			"slots": ["swarm", ""] if has_trait(u, "brood_swarm") else ["", ""]})
 	# Huyệt Mộ: chết (không phải hiến) trên ô để lại một Hồn cho phe của nó
-	if cause != "sacrifice" and tile_id(u["lane"]) == "huyet_mo":
-		_pending.append({"id": "hon_qua", "side": u["side"], "lane": u["lane"], "from": u["uid"]})
+	if cause != "sacrifice" and tile_id(u["lane"]) == "grave":
+		_pending.append({"id": "crow_spirit", "side": u["side"], "lane": u["lane"], "from": u["uid"]})
 	# Hồn Lửa: để lại Nến đang cháy
-	if has_trait(u, "hon_lua") and tile_id(u["lane"]) != "cot_da":
-		tiles[u["lane"]] = {"id": "nen", "lit": true}
+	if has_trait(u, "fire_soul") and tile_id(u["lane"]) != "pillar":
+		tiles[u["lane"]] = {"id": "candle", "lit": true}
 		_ev({"t": "candle_lit", "lane": u["lane"], "uid": u["uid"], "side": u["side"]})
 	# Hấp Thụ: đồng minh đứng kề vật hiến tế +1 công
 	if cause == "sacrifice":
 		for nb in neighbors(u["lane"]):
 			var w := unit_at(u["side"], nb)
-			if not w.is_empty() and w["alive"] and has_trait(w, "hap_thu"):
+			if not w.is_empty() and w["alive"] and has_trait(w, "devour"):
 				w["atk"] += 1
 				_ev({"t": "absorb", "uid": w["uid"], "lane": w["lane"], "side": w["side"], "unit": _snap(w)})
 	# Chín Mạng: thẻ trở về tay với máu tối đa -1 (đặc tính thừa hưởng mất, đột biến giữ)
-	if has_trait(u, "chin_mang") and u["side"] == P and u["cid"] >= 0:
+	if has_trait(u, "nine_lives") and u["side"] == P and u["cid"] >= 0:
 		var loss: int = int(u.get("hp_loss", 0)) + 1
 		var keep: Array = []
 		for s in u["slots"]:
@@ -1162,7 +1162,7 @@ func _remove(u: Dictionary, cause: String) -> void:
 			dc["base_cost"] = u["base_cost"]
 		discard.append(dc)
 	# Nổ Xác: chết (không phải hiến) gây 1 sát thương lên kẻ địch đứng kề
-	if cause != "sacrifice" and has_trait(u, "no_xac"):
+	if cause != "sacrifice" and has_trait(u, "corpse_burst"):
 		var opp := 1 - int(u["side"])
 		var hits: Array = []
 		for nb in neighbors(u["lane"]):
@@ -1176,7 +1176,7 @@ func _remove(u: Dictionary, cause: String) -> void:
 				continue
 			t["hp"] -= 1
 			_ev({"t": "damage", "target": "unit", "uid": t["uid"], "side": t["side"], "lane": t["lane"], "amount": 1,
-				"raw": 1, "hp": t["hp"], "kind": "no_xac", "src": u["uid"]})
+				"raw": 1, "hp": t["hp"], "kind": "corpse_burst", "src": u["uid"]})
 			if t["hp"] <= 0:
 				_remove(t, "combat")
 
@@ -1226,7 +1226,7 @@ func _evolve(u: Dictionary) -> void:
 	u["hp"] = st["hp"]
 	u["max_hp"] = st["hp"]
 	u["innate"] = (nd["innate"] as Array).duplicate()
-	u["shield"] = u["shield"] or has_trait(u, "mai_hoi")
+	u["shield"] = u["shield"] or has_trait(u, "shell_regrowth")
 	u["evolve_ready"] = false
 	u["pact_pending"] = evo["needs"]
 	pending_pacts.append(u["uid"])
@@ -1269,15 +1269,15 @@ func rite_ok(rite: String, sacs: Array, lane: int) -> bool:
 			return true
 		"rat":
 			for x in su:
-				if x["id"] == "chuot" or x["id"] == "chuot_con":
+				if x["id"] == "rat" or x["id"] == "rat_pup":
 					return true
 		"ghost":
 			for x in su:
-				if x["id"] == "hon_qua":
+				if x["id"] == "crow_spirit":
 					return true
 		"pack":
 			for x in su:
-				if has_trait(x, "bay_dan"):
+				if has_trait(x, "swarm"):
 					return true
 		"alone":
 			if lane < 0:
@@ -1299,7 +1299,7 @@ func rite_ok(rite: String, sacs: Array, lane: int) -> bool:
 func card_rites(card: Dictionary) -> Array:
 	var out: Array = []
 	for p in card.get("pacts", []):
-		if p["kind"] == "nghi_le":
+		if p["kind"] == "ritual":
 			out.append(String(p.get("rite", Defs.MUTATIONS.get(p.get("for", ""), {}).get("rite", ""))))
 	return out
 
@@ -1317,9 +1317,9 @@ func sac_value(uid: int) -> int:
 	if u.is_empty():
 		return 0
 	var v := 1
-	if tile_id(u["lane"]) == "ban_tho":
+	if tile_id(u["lane"]) == "altar":
 		v += 1
-	if has_trait(u, "hien_than"):
+	if has_trait(u, "devoted"):
 		v += 1
 	return v
 
@@ -1525,7 +1525,7 @@ func play_card(cid: int, lane: int, sacs: Array, transfer: Dictionary = {}) -> D
 	if hc > 0:
 		hp[P] -= hc
 		_ev({"t": "damage", "target": "summoner", "uid": 0, "side": P, "lane": -1, "amount": hc, "raw": hc,
-			"hp": hp[P], "kind": "huyet_gia", "src": 0})
+			"hp": hp[P], "kind": "blood_price", "src": 0})
 	var blood := blood_of(sacs)
 	for uid in sacs:
 		_remove(units[uid], "sacrifice")
@@ -1573,7 +1573,7 @@ func _add_pact(u: Dictionary, kind: String, mut: String) -> void:
 	if not Defs.PACTS.has(kind):
 		return
 	u["pacts"].append({"kind": kind, "for": mut, "rite": Defs.MUTATIONS.get(mut, {}).get("rite", "")})
-	if kind == "xac":
+	if kind == "flesh":
 		u["atk"] = maxi(0, u["atk"] - 1)
 		u["max_hp"] = maxi(1, u["max_hp"] - 1)
 		u["hp"] = mini(u["hp"], u["max_hp"])
@@ -1605,7 +1605,7 @@ func _apply_transfer(u: Dictionary, card: Dictionary, tr: Dictionary) -> void:
 		for i in 2:
 			if i != target and u["slots"][i] == plan["partner"] and plan["partner"] in consumed:
 				u["slots"][i] = ""
-		if has_trait(u, "mai_cung"):
+		if has_trait(u, "hard_shell"):
 			u["shield"] = true
 		var first := false
 		if codex:
@@ -1621,7 +1621,7 @@ func _apply_transfer(u: Dictionary, card: Dictionary, tr: Dictionary) -> void:
 	var target2: int = plan["plain_slot"] if plan["plain_slot"] >= 0 else slot
 	var old: String = u["slots"][target2]
 	u["slots"][target2] = t
-	if t == "mai_cung":
+	if t == "hard_shell":
 		u["shield"] = true
 	if codex:
 		codex.record("traits", t)
@@ -1633,8 +1633,8 @@ func _enter_cell(u: Dictionary) -> void:
 	if is_lit_candle(u["lane"]):
 		tiles[u["lane"]]["lit"] = false
 		_ev({"t": "candle_out", "lane": u["lane"], "uid": u["uid"], "side": u["side"]})
-	if tile_id(u["lane"]) == "bui_gai" and u["alive"]:
-		_damage_unit(u, 1, "bui_gai", 0)
+	if tile_id(u["lane"]) == "thorns" and u["alive"]:
+		_damage_unit(u, 1, "thorns", 0)
 
 ## Sinh vật của bạn bước vào ô có Vết Máu: hút nó, +1 máu tối đa vĩnh viễn.
 func _feed(u: Dictionary) -> void:
@@ -1650,7 +1650,7 @@ func _feed(u: Dictionary) -> void:
 
 ## Yểm Trợ: +1 khi có đồng minh đứng ngay phía sau trong cùng làn.
 func support_bonus(u: Dictionary) -> int:
-	if not SUPPORT or tile_id(u["lane"]) == "go_cao":
+	if not SUPPORT or tile_id(u["lane"]) == "high_ground":
 		return 0
 	var r: int = row_of(u["lane"]) - fwd(u["side"])
 	if r < 0 or r >= ROWS:
@@ -1658,24 +1658,24 @@ func support_bonus(u: Dictionary) -> int:
 	var b: int = board[u["side"]][cell_of(r, lane_of(u["lane"]))]
 	if b == 0:
 		return 0
-	return 2 if has_trait(units[b], "gac_re") else 1
+	return 2 if has_trait(units[b], "root_antlers") else 1
 
 ## Nến: +1 công mỗi Nến đang cháy ở ô kề (Thiêu Thân: +2).
 func candle_bonus(u: Dictionary) -> int:
 	var n := 0
 	for nb in neighbors(u["lane"]):
 		if is_lit_candle(nb):
-			n += 2 if has_trait(u, "thieu_than") else 1
+			n += 2 if has_trait(u, "moth") else 1
 	return n
 
 ## Bầy Đàn: +1 mỗi đồng minh kề cũng có Bầy Đàn.
 func pack_bonus(u: Dictionary) -> int:
-	if not has_trait(u, "bay_dan"):
+	if not has_trait(u, "swarm"):
 		return 0
 	var n := 0
 	for nb in neighbors(u["lane"]):
 		var w := unit_at(u["side"], nb)
-		if not w.is_empty() and has_trait(w, "bay_dan"):
+		if not w.is_empty() and has_trait(w, "swarm"):
 			n += 1
 	return n
 
@@ -1687,11 +1687,11 @@ func power(u: Dictionary) -> int:
 	return u["atk"] + bonus(u)
 
 func _on_enter(u: Dictionary) -> void:
-	if has_trait(u, "to_choang"):
+	if has_trait(u, "stun_web"):
 		_arm_web(u)
-	if has_trait(u, "o_nhen"):
+	if has_trait(u, "spider_nest"):
 		for i in 2:
-			_pending.append({"id": "nhen_con", "side": u["side"], "lane": u["lane"], "from": u["uid"]})
+			_pending.append({"id": "spiderling", "side": u["side"], "lane": u["lane"], "from": u["uid"]})
 
 ## Tơ Choáng: choáng kẻ địch đối diện ngay, hoặc giăng tơ chờ kẻ đến.
 func _arm_web(u: Dictionary) -> void:
@@ -1707,7 +1707,7 @@ func _stun(t: Dictionary, by: Dictionary) -> void:
 	by["web"] = false
 	by["web_used"] = turn
 	_ev({"t": "stun", "uid": t["uid"], "by": by["uid"], "lane": t["lane"], "side": t["side"]})
-	if has_trait(by, "to_doc"):
+	if has_trait(by, "venom_web"):
 		_poison_unit(t, by, false)
 	_evo_tick(by, "stuns")
 
@@ -1735,7 +1735,7 @@ func spell_targets(card: Dictionary, picked: Array) -> Array:
 						continue
 					out.append(c)
 			"own_cell":
-				if r in zone_rows(P) and not marks[c] and tile_id(c) != "cot_da":
+				if r in zone_rows(P) and not marks[c] and tile_id(c) != "pillar":
 					out.append(c)
 			"enemy":
 				if board[E][c] != 0:
@@ -1744,7 +1744,7 @@ func spell_targets(card: Dictionary, picked: Array) -> Array:
 				if board[P][c] != 0:
 					out.append(c)
 			"mid":
-				if r == MID and board[E][c] == 0 and tile_id(c) != "cot_da":
+				if r == MID and board[E][c] == 0 and tile_id(c) != "pillar":
 					out.append(c)
 	return out
 
@@ -1819,25 +1819,25 @@ func cast_spell(cid: int, targets: Array, sacs: Array = []) -> Dictionary:
 	if hc > 0:
 		hp[P] -= hc
 		_ev({"t": "damage", "target": "summoner", "uid": 0, "side": P, "lane": -1, "amount": hc, "raw": hc,
-			"hp": hp[P], "kind": "huyet_gia", "src": 0})
+			"hp": hp[P], "kind": "blood_price", "src": 0})
 	for uid in sacs:
 		_remove(units[uid], "sacrifice")
 	if not sacs.is_empty():
 		_ev({"t": "blood", "n": blood_of(sacs)})
 	match c["id"]:
-		"thap_nen":
-			_place_tile(targets[0], "nen", -1)
-		"mau_hien":
+		"light_candle":
+			_place_tile(targets[0], "candle", -1)
+		"blood_offering":
 			marks[targets[0]] = true
 			_ev({"t": "mark", "lane": targets[0]})
 			var w := unit_at(P, targets[0])
 			if not w.is_empty():
 				_feed(w)
-		"loi_nguyen":
+		"minor_curse":
 			var t := unit_at(E, targets[0])
 			if not t.is_empty():
 				_poison_unit(t, {"uid": 0, "side": P}, false)
-		"thay_xac":
+		"body_swap":
 			var a := unit_at(P, targets[0])
 			var b := unit_at(P, targets[1])
 			if not a.is_empty() and not b.is_empty():
@@ -1849,22 +1849,22 @@ func cast_spell(cid: int, targets: Array, sacs: Array = []) -> Dictionary:
 				_enter_cell(a)
 				if b["alive"]:
 					_enter_cell(b)
-		"rai_muoi":
-			_place_tile(targets[0], "dat_thanh", 3)
-		"dao_huyet":
-			_place_tile(targets[0], "huyet_mo", 3)
-		"dung_cot":
-			_place_tile(targets[0], "cot_da", 2)
-		"khac_tam":
+		"salt_ground":
+			_place_tile(targets[0], "holy_ground", 3)
+		"dig_grave":
+			_place_tile(targets[0], "grave", 3)
+		"raise_pillar":
+			_place_tile(targets[0], "pillar", 2)
+		"fleeting_mark":
 			var k := unit_at(P, targets[0])
 			if not k.is_empty():
 				k["temp_mark"] = turn
 				_ev({"t": "temp_mark", "uid": k["uid"], "lane": k["lane"], "side": P})
-		"noi_mach":
+		"link_roots":
 			_make_pair(targets[0], targets[1], 3)
-			_ev({"t": "tile_new", "lane": targets[0], "id": "mach_re", "tile": tiles[targets[0]].duplicate()})
-			_ev({"t": "tile_new", "lane": targets[1], "id": "mach_re", "tile": tiles[targets[1]].duplicate()})
-		"tieng_chuong":
+			_ev({"t": "tile_new", "lane": targets[0], "id": "root_link", "tile": tiles[targets[0]].duplicate()})
+			_ev({"t": "tile_new", "lane": targets[1], "id": "root_link", "tile": tiles[targets[1]].duplicate()})
+		"bell_toll":
 			for l in LANES:
 				var e := unit_at(E, cell_of(MID, l))
 				if not e.is_empty():
@@ -1888,7 +1888,7 @@ func can_move(uid: int) -> Dictionary:
 	var u := unit(uid)
 	if u.is_empty() or u["side"] != P or not u["alive"]:
 		return {"ok": false, "reason": "Không thể di chuyển sinh vật này."}
-	if has_trait(u, "dao_hang"):
+	if has_trait(u, "burrow"):
 		if u["dug"] == turn:
 			return {"ok": false, "reason": "Đào Hang: đã đi lượt này."}
 	elif moved:
@@ -1907,7 +1907,7 @@ func move_targets(uid: int) -> Array:
 	for c in neighbors(u["lane"]):
 		if row_of(c) >= MID and is_empty_cell(c):
 			out.append(c)
-	if has_trait(u, "dao_hang"):
+	if has_trait(u, "burrow"):
 		for r in range(MID, ROWS):
 			var c := cell_of(r, lane_of(u["lane"]))
 			if c != u["lane"] and is_empty_cell(c) and not (c in out):
@@ -1926,7 +1926,7 @@ func move_unit(uid: int, lane: int) -> Dictionary:
 	var from: int = u["lane"]
 	u["lane"] = lane
 	board[P][lane] = uid
-	if has_trait(u, "dao_hang"):
+	if has_trait(u, "burrow"):
 		u["dug"] = turn
 	else:
 		moved = true
@@ -1954,7 +1954,7 @@ func clone():
 	c.discard = discard.duplicate(true)
 	c.draw_mode = draw_mode
 	c.can_draw = can_draw
-	c.tin_left = tin_left
+	c.acolyte_left = acolyte_left
 	c.pending_pacts = pending_pacts.duplicate()
 	c.boss = boss.duplicate(true)
 	c.boss_intent = boss_intent.duplicate(true)
@@ -1976,7 +1976,7 @@ func clone():
 	c.codex = null
 	c._next_uid = _next_uid
 	c._next_qid = _next_qid
-	c._next_tin_cid = _next_tin_cid
+	c._next_token_cid = _next_token_cid
 	c._pending = _pending.duplicate(true)
 	return c
 

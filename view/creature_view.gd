@@ -93,9 +93,10 @@ func _load_visual() -> void:
 	if A.has_model(mid):
 		var ps := load(A.model_path(mid)) as PackedScene
 		if ps != null:
-			own_material = mid.ends_with("_huyetdoc") or cid == "soi_dich"
-			yaw_base = float(manifest().get(mid, {}).get("hero_yaw_deg", 0.0))
-			mirror_ok = bool(manifest().get(mid, {}).get("mirror_ok", false))
+			own_material = mid.ends_with("_huyetdoc") or cid == "plague_wolf"
+			var aid: String = preload("res://core/defs.gd").asset_id(mid)
+			yaw_base = float(manifest().get(aid, {}).get("hero_yaw_deg", 0.0))
+			mirror_ok = bool(manifest().get(aid, {}).get("mirror_ok", false))
 			_use_model(ps.instantiate())
 			return
 	own_material = false

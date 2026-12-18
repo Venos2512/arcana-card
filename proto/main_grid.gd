@@ -43,7 +43,7 @@ var sel_cid := -1
 var sacs: Array = []
 var targets: Array = []        # mục tiêu thẻ phép đã chọn
 var deck_pile: Dictionary      # bộ bài chính: {root, front, layers, count, sub, col, kind}
-var tin_pile: Dictionary       # bộ Tín Đồ (vô hạn)
+var acolyte_pile: Dictionary       # bộ Tín Đồ (vô hạn)
 var move_uid := -1
 var busy := false
 var selftest := false
@@ -285,7 +285,7 @@ func _flow() -> void:
 				busy = false
 				return
 
-const RARITY_NAME := {"T": "Thường", "H": "Hiếm", "C": "Cổ"}
+const RARITY_NAME := {"common": "Thường", "rare": "Hiếm", "ancient": "Cổ"}
 const EVENT_ICON := {"drink": "♥", "leave": "→", "coin": "Đ", "pray": "✦", "trade": "?"}
 const NODE_ICON := {"battle": "⚔", "elite": "⚔", "camp": "♥", "shop": "Đ", "event": "?", "boss": "✦"}
 const NODE_COL := {"battle": Color(0.75, 0.3, 0.28), "elite": Color(0.65, 0.35, 0.85), "camp": Color(0.95, 0.55, 0.25),
@@ -489,8 +489,8 @@ func _build_ui() -> void:
 	hand_row.add_child(sc)
 	deck_pile = _make_pile("Bộ bài", "deck", Color(0.34, 0.22, 0.15))
 	hand_row.add_child(deck_pile["root"])
-	tin_pile = _make_pile(Defs.cname("tin_do"), "tin_do", Color(0.24, 0.28, 0.26))
-	hand_row.add_child(tin_pile["root"])
+	acolyte_pile = _make_pile(Defs.cname("acolyte"), "acolyte", Color(0.24, 0.28, 0.26))
+	hand_row.add_child(acolyte_pile["root"])
 	hand_box = GridContainer.new()
 	hand_box.columns = 64
 	hand_box.add_theme_constant_override("h_separation", 6)
@@ -609,7 +609,7 @@ func _card_tags(c: Dictionary) -> String:
 	if c.get("marked", false):
 		t.append("✦Dấu")
 	for p in c.get("pacts", []):
-		t.append({"mau": "+1 giá", "xac": "-1/-1", "nghi_le": "Nghi Lễ"}[p["kind"]])
+		t.append({"blood": "+1 giá", "flesh": "-1/-1", "ritual": "Nghi Lễ"}[p["kind"]])
 	var b: Array = c.get("buff", [0, 0])
 	if int(b[0]) > 0:
 		t.append("+%d/+%d" % [b[0], b[1]])
@@ -677,6 +677,7 @@ var _tex_cache := {}
 var _bold: Font
 
 func _art(id: String, mutated: bool = false) -> Texture2D:
+	id = Defs.asset_id(id)   # card art files keep the legacy Vietnamese IDs
 	var key := id + ("_huyetdoc" if mutated else "")
 	if not _tex_cache.has(key):
 		var path := "res://assets/cards/%s.png" % key
@@ -760,7 +761,7 @@ func _fill_card(p: PanelContainer, c: Dictionary, playable: bool, selected: bool
 		return
 	var d: Dictionary = Defs.CREATURES[c["id"]]
 	var cs := Defs.card_stats(c)
-	var base := C_CARD if c["id"] != "tin_do" else C_CARD_TOKEN
+	var base := C_CARD if c["id"] != "acolyte" else C_CARD_TOKEN
 	var bg := base if playable else base.darkened(0.45)
 	_style(p, bg, C_SEL if selected else Color(0.35, 0.3, 0.22), 4 if selected else 2, 6)
 	var v := VBoxContainer.new()
@@ -775,7 +776,7 @@ func _fill_card(p: PanelContainer, c: Dictionary, playable: bool, selected: bool
 	nm.clip_text = true
 	head.add_child(nm)
 	v.add_child(head)
-	v.add_child(_art_rect(c["id"], "huyet_doc" in c["slots"], Vector2(CARD.x - 12, 46)))
+	v.add_child(_art_rect(c["id"], "blood_venom" in c["slots"], Vector2(CARD.x - 12, 46)))
 	var tr := _traits_line(d["innate"], c["slots"])
 	var sty := _style_tag(c["id"])
 	if sty != "":
@@ -831,7 +832,7 @@ func _fill_unit(p: PanelContainer, u: Dictionary, strike: Dictionary) -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 6)
 	p.add_child(h)
-	h.add_child(_art_rect(u["id"], "huyet_doc" in u["slots"], Vector2(50, CELL.y - 10)))
+	h.add_child(_art_rect(u["id"], "blood_venom" in u["slots"], Vector2(50, CELL.y - 10)))
 	var v := VBoxContainer.new()
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_theme_constant_override("separation", 0)
@@ -892,7 +893,7 @@ func _fill_queue(p: PanelContainer, qs: Array, strike: String) -> void:
 
 ## Công cộng thêm (Yểm Trợ, Nến, Bầy Đàn). Ngoài hoạt ảnh dùng luật thật; trong hoạt ảnh chỉ tính Yểm Trợ theo mô hình hiển thị.
 func _v_bonus(u: Dictionary) -> int:
-	if u["atk"] <= 0 and not battle.has_trait(u, "thieu_than") and not battle.has_trait(u, "bay_dan"):
+	if u["atk"] <= 0 and not battle.has_trait(u, "moth") and not battle.has_trait(u, "swarm"):
 		return 0
 	if _view.is_empty():
 		return battle.bonus(u)
@@ -907,10 +908,10 @@ func _v_lit(c: int) -> bool:
 	var ts: Dictionary = battle.tiles if _view.is_empty() else _view.get("tiles", battle.tiles)
 	return ts.has(c) and ts[c]["lit"]
 
-const TILE_COL := {"nen": Color(0.42, 0.32, 0.1), "ban_tho": Color(0.38, 0.12, 0.2), "dat_thanh": Color(0.42, 0.42, 0.34), "cot_da": Color(0.07, 0.07, 0.08),
-	"huyet_mo": Color(0.2, 0.17, 0.25), "bong_toi": Color(0.04, 0.04, 0.1), "mach_re": Color(0.22, 0.3, 0.12), "bui_gai": Color(0.3, 0.22, 0.1), "go_cao": Color(0.35, 0.3, 0.22)}
-const TILE_LABEL := {"nen": "Nến  +1⚔", "ban_tho": "Bàn Thờ  ×2", "dat_thanh": "Đất Thánh", "cot_da": "Cột Đá",
-	"huyet_mo": "Huyệt Mộ", "bong_toi": "Bóng Tối", "mach_re": "Mạch Rễ", "bui_gai": "Bụi Gai  -1♥", "go_cao": "Gò Cao"}
+const TILE_COL := {"candle": Color(0.42, 0.32, 0.1), "altar": Color(0.38, 0.12, 0.2), "holy_ground": Color(0.42, 0.42, 0.34), "pillar": Color(0.07, 0.07, 0.08),
+	"grave": Color(0.2, 0.17, 0.25), "darkness": Color(0.04, 0.04, 0.1), "root_link": Color(0.22, 0.3, 0.12), "thorns": Color(0.3, 0.22, 0.1), "high_ground": Color(0.35, 0.3, 0.22)}
+const TILE_LABEL := {"candle": "Nến  +1⚔", "altar": "Bàn Thờ  ×2", "holy_ground": "Đất Thánh", "pillar": "Cột Đá",
+	"grave": "Huyệt Mộ", "darkness": "Bóng Tối", "root_link": "Mạch Rễ", "thorns": "Bụi Gai  -1♥", "high_ground": "Gò Cao"}
 
 func _v_tile_data(c: int) -> Dictionary:
 	var ts: Dictionary = battle.tiles if _view.is_empty() else _view.get("tiles", battle.tiles)
@@ -941,7 +942,7 @@ func _status_list(u: Dictionary) -> String:
 	if u["web"]:
 		st.append("Tơ")
 	if u["poison"] != null:
-		st.append("%s %d" % ["Huyết Độc" if u["poison"]["huyet"] else "Độc", u["poison"]["turns"]])
+		st.append("%s %d" % ["Huyết Độc" if u["poison"]["vampiric"] else "Độc", u["poison"]["turns"]])
 	if u["evolve_ready"]:
 		st.append("Sắp tiến hoá")
 	if u.get("lent", false):
@@ -1061,7 +1062,7 @@ func _refresh() -> void:
 			var tile_text := ""
 			if tid != "":
 				empty_bg = TILE_COL.get(tid, Color(0.3, 0.3, 0.3))
-				if tid == "nen" and not _v_lit(c):
+				if tid == "candle" and not _v_lit(c):
 					empty_bg = empty_bg.darkened(0.5)
 					tile_text = "Nến (đã tắt)"
 				else:
@@ -1109,8 +1110,8 @@ func _refresh() -> void:
 	var n_deck: int = b.deck.size()
 	var n_all: int = n_deck + b.discard.size()
 	_paint_pile(deck_pile, n_all, str(n_deck), ("+%d bỏ" % b.discard.size()) if b.discard.size() > 0 else ("rút" if can_pick else ""), can_pick and n_all > 0)
-	var n_tin: int = b.tin_left
-	_paint_pile(tin_pile, n_tin, "∞" if n_tin < 0 else str(n_tin), "rút" if can_pick and n_tin != 0 else "", can_pick and n_tin != 0)
+	var n_acolyte: int = b.acolyte_left
+	_paint_pile(acolyte_pile, n_acolyte, "∞" if n_acolyte < 0 else str(n_acolyte), "rút" if can_pick and n_acolyte != 0 else "", can_pick and n_acolyte != 0)
 	prompt_l.text = _prompt()
 
 const PILE := Vector2(90, CARD.y - 6)
@@ -1183,19 +1184,19 @@ func _on_pile_hover(kind: String) -> void:
 			t += "[color=#9f9]Nhấp để rút 1 thẻ (thay cho lấy Tín Đồ).[/color]"
 		_set_info("", t)
 	else:
-		var left_t := "vô hạn" if battle.tin_left < 0 else "còn [b]%d[/b] thẻ" % battle.tin_left
-		var t2 := "[font_size=20][b]%s[/b][/font_size]\nBộ Tín Đồ %s (mỗi trận %d): thẻ miễn phí, không đặc tính, ⚔ %d ♥ %d.\n" % [Defs.cname("tin_do"), left_t, Battle.TIN_DECK, Defs.CREATURES["tin_do"]["atk"], Defs.CREATURES["tin_do"]["hp"]]
-		if battle.tin_left == 0:
+		var left_t := "vô hạn" if battle.acolyte_left < 0 else "còn [b]%d[/b] thẻ" % battle.acolyte_left
+		var t2 := "[font_size=20][b]%s[/b][/font_size]\nBộ Tín Đồ %s (mỗi trận %d): thẻ miễn phí, không đặc tính, ⚔ %d ♥ %d.\n" % [Defs.cname("acolyte"), left_t, Battle.ACOLYTE_DECK, Defs.CREATURES["acolyte"]["atk"], Defs.CREATURES["acolyte"]["hp"]]
+		if battle.acolyte_left == 0:
 			t2 += "[color=#f88]Đã hết Tín Đồ trong trận này.[/color]"
 		elif battle.can_draw:
 			t2 += "[color=#9f9]Nhấp để lấy 1 Tín Đồ (thay cho rút bài).[/color]"
-		_set_info("tin_do", t2)
+		_set_info("acolyte", t2)
 
 func _status_summoner(side: int) -> String:
 	var sp = battle.summoner_poison[side]
 	if sp == null:
 		return ""
-	return "   [%s %d]" % ["Huyết Độc" if sp["huyet"] else "Trúng Độc", sp["turns"]]
+	return "   [%s %d]" % ["Huyết Độc" if sp["vampiric"] else "Trúng Độc", sp["turns"]]
 
 func _traits_line(innate: Array, slots: Array) -> String:
 	var parts: Array = []
@@ -1221,7 +1222,7 @@ func _unit_text(u: Dictionary, strike: Dictionary) -> String:
 	if u["web"]:
 		st.append("Tơ")
 	if u["poison"] != null:
-		st.append("%s %d" % ["Huyết Độc" if u["poison"]["huyet"] else "Độc", u["poison"]["turns"]])
+		st.append("%s %d" % ["Huyết Độc" if u["poison"]["vampiric"] else "Độc", u["poison"]["turns"]])
 	if u["evolve_ready"]:
 		st.append("Sắp tiến hoá")
 	if u.get("lent", false):
@@ -1276,7 +1277,7 @@ func _prompt() -> String:
 			if not rites.is_empty():
 				var rt: Array = []
 				for p in c.get("pacts", []):
-					if p["kind"] == "nghi_le":
+					if p["kind"] == "ritual":
 						rt.append(Defs.MUTATIONS.get(p["for"], {}).get("rite_text", "?"))
 				hs += " Nghi Lễ: %s" % " ".join(rt)
 			if have < cost:
@@ -1307,7 +1308,7 @@ func _on_cell_hover(c: int) -> void:
 	var tile_t := ""
 	if tid != "":
 		var tdef := Defs.tile_def(tid)
-		tile_t = "[color=#fc6][b]%s[/b]%s: %s[/color]" % [tdef["name"], " (đã tắt)" if tid == "nen" and not battle.is_lit_candle(c) else "", tdef["text"]]
+		tile_t = "[color=#fc6][b]%s[/b]%s: %s[/color]" % [tdef["name"], " (đã tắt)" if tid == "candle" and not battle.is_lit_candle(c) else "", tdef["text"]]
 	if battle.flood_row == c / LANES:
 		tile_t += ("\n" if tile_t != "" else "") + "[color=#8cf]Nước ngập: sinh vật ở hàng này mất 1 máu đầu lượt phe nó.[/color]"
 	if u.is_empty():
@@ -1332,7 +1333,7 @@ func _pact_text(x: Dictionary) -> String:
 	var t := ""
 	for p in x.get("pacts", []):
 		var line: String = Defs.PACTS[p["kind"]]["name"]
-		if p["kind"] == "nghi_le":
+		if p["kind"] == "ritual":
 			line += ": " + String(Defs.MUTATIONS.get(p.get("for", ""), {}).get("rite_text", ""))
 		t += "[color=#f9c]Khế ước %s (%s).[/color]\n" % [line, Defs.tname(p.get("for", ""))]
 	return t
@@ -1635,11 +1636,11 @@ func _place(lane: int) -> void:
 ## Hỏi khế ước cho đột biến / tiến hoá `mut`.
 func _ask_pact(who: String, mut: String, cancellable := true) -> String:
 	var opts: Array = []
-	var desc := {"mau": "+1 máu hiến tế", "xac": "-1⚔  -1♥",
-		"nghi_le": String(Defs.MUTATIONS.get(mut, {}).get("rite_text", "")) + " (thiếu: +2)"}
-	var icon := {"mau": "+1", "xac": "-1", "nghi_le": "✦"}
-	var col := {"mau": Color(0.8, 0.25, 0.25), "xac": Color(0.6, 0.6, 0.65), "nghi_le": Color(0.75, 0.45, 0.85)}
-	for k in ["mau", "xac", "nghi_le"]:
+	var desc := {"blood": "+1 máu hiến tế", "flesh": "-1⚔  -1♥",
+		"ritual": String(Defs.MUTATIONS.get(mut, {}).get("rite_text", "")) + " (thiếu: +2)"}
+	var icon := {"blood": "+1", "flesh": "-1", "ritual": "✦"}
+	var col := {"blood": Color(0.8, 0.25, 0.25), "flesh": Color(0.6, 0.6, 0.65), "ritual": Color(0.75, 0.45, 0.85)}
+	for k in ["blood", "flesh", "ritual"]:
 		opts.append({"id": k, "label": Defs.PACTS[k]["name"], "desc": desc[k], "icon": icon[k], "col": col[k]})
 	return await ask("Khế ước · %s nhận %s" % [who, Defs.tname(mut)], "[color=#aaa]Giữ vĩnh viễn, gỡ ở Lửa Trại.[/color]", opts, "pact", cancellable)
 
@@ -2065,10 +2066,10 @@ func _play(e: Dictionary) -> void:
 		"tile_new", "candle_lit":
 			if not _view.has("tiles"):
 				_view["tiles"] = {}
-			_view["tiles"][e["lane"]] = e.get("tile", {"id": "nen", "lit": true})
+			_view["tiles"][e["lane"]] = e.get("tile", {"id": "candle", "lit": true})
 			_refresh()
 			var c := _cell(0, e["lane"])
-			_float(c, Defs.tile_def(e.get("id", "nen"))["name"], Color(1, 0.85, 0.5))
+			_float(c, Defs.tile_def(e.get("id", "candle"))["name"], Color(1, 0.85, 0.5))
 			_flash(c, Color(1.6, 1.4, 0.8))
 			await _wait(0.25)
 		"tile_gone":
@@ -2078,7 +2079,7 @@ func _play(e: Dictionary) -> void:
 		"pillar_grow":
 			if not _view.has("tiles"):
 				_view["tiles"] = {}
-			_view["tiles"][e["lane"]] = {"id": "cot_da", "lit": true}
+			_view["tiles"][e["lane"]] = {"id": "pillar", "lit": true}
 			_refresh()
 			_float(_cell(0, e["lane"]), "rễ mọc!", Color(0.85, 0.65, 0.4))
 			await _shake(_cell(0, e["lane"]), 4.0)
@@ -2431,10 +2432,10 @@ func _describe(e: Dictionary) -> String:
 			match e["kind"]:
 				"poison": why = " (độc)"
 				"moon": why = " (Trăng Máu)"
-				"huyet_gia": why = " (Huyết Giá)"
-				"no_xac": why = " (Nổ Xác)"
+				"blood_price": why = " (Huyết Giá)"
+				"corpse_burst": why = " (Nổ Xác)"
 				"flood": why = " (nước ngập)"
-				"bui_gai": why = " (Bụi Gai)"
+				"thorns": why = " (Bụi Gai)"
 				"boss": why = " (trùm)"
 			if e["target"] == "summoner":
 				return "  %s -%d ♥ → còn %d%s" % [_who(e["side"]), e["amount"], e["hp"], why]
@@ -2443,7 +2444,7 @@ func _describe(e: Dictionary) -> String:
 			return "  %s +%d ♥ → %d (%s)" % [_who(e["side"]), e["amount"], e["hp"], Defs.tname(e["kind"])]
 		"poison":
 			var nm := _who(e["side"]) if e["target"] == "summoner" else _uname(e["uid"])
-			return "  %s trúng %s" % [nm, "Huyết Độc" if e["huyet"] else "độc"]
+			return "  %s trúng %s" % [nm, "Huyết Độc" if e["vampiric"] else "độc"]
 		"death":
 			return "  %s chết" % _sname(e["id"], e["side"])
 		"arrive":
@@ -2547,7 +2548,7 @@ func _auto_answer(kind: String, options: Array) -> String:
 			var trm: Dictionary = _plan.get("transfer", {})
 			return ("m:" + String(trm.get("mut", ""))) if trm.get("mutate", false) else "decline"
 		"pact":
-			return String(_plan.get("transfer", {}).get("pact", "mau")) if _plan.get("transfer", {}).get("pact", "") != "" else "mau"
+			return String(_plan.get("transfer", {}).get("pact", "blood")) if _plan.get("transfer", {}).get("pact", "") != "" else "blood"
 		"slot":
 			return str(int(_plan.get("transfer", {}).get("slot", 0)))
 		"end":

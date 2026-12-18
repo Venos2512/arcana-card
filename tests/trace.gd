@@ -45,13 +45,13 @@ func _init() -> void:
 		if st != "keep":
 			break
 		for s in run.survivors:
-			if s["id"] in ["soi", "soi_dich"] and "hut_mau" in s["traits"]:
-				run.choose_keep(s["cid"], "hut_mau")
+			if s["id"] in ["wolf", "plague_wolf"] and "lifesteal" in s["traits"]:
+				run.choose_keep(s["cid"], "lifesteal")
 				break
 		if run.phase == "keep":
 			run.skip_keep()
 		for i in run.rewards.size():
-			if run.rewards[i]["kind"] == "card" and run.rewards[i]["id"] == "ran":
+			if run.rewards[i]["kind"] == "card" and run.rewards[i]["id"] == "viper":
 				run.choose_reward(i)
 				break
 	quit()

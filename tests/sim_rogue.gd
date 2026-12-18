@@ -11,11 +11,11 @@ const BG = preload("res://tests/bots_grid.gd")
 ## Giá trị ước lượng của một thẻ (bot chọn thưởng / mua).
 static func card_value(id: String) -> float:
 	if Defs.is_spell(id):
-		return {"tieng_chuong": 5.0, "noi_mach": 3.0, "loi_nguyen": 3.5, "thap_nen": 3.0}.get(id, 2.5)
+		return {"bell_toll": 5.0, "link_roots": 3.0, "minor_curse": 3.5, "light_candle": 3.0}.get(id, 2.5)
 	var d: Dictionary = Defs.CREATURES[id]
 	var v: float = d["atk"] * 1.4 + d["hp"] * 0.8 + d["innate"].size() * 1.0
 	v -= d["cost"] * 1.6 + Defs.hp_cost(id) * 0.5
-	if G.STYLE.get(id, "") == "bay":
+	if G.STYLE.get(id, "") == "flying":
 		v += 1.5
 	return v
 
@@ -139,11 +139,11 @@ static func play_one(sd: int, st: Dictionary) -> void:
 			"event":
 				var opt := "leave"
 				match run.event_id:
-					"gieng_mau":
+					"blood_well":
 						opt = "drink" if run.hp_run > 12 else "leave"
-					"tuong_cam":
+					"mute_statue":
 						opt = "pray" if run.hp_run < run.max_hp_run - 4 else "coin"
-					"ke_ghep_xac":
+					"corpse_stitcher":
 						opt = "trade"
 				run.event_choose(opt)
 			"won":

@@ -1,6 +1,7 @@
 extends RefCounted
 ## Cổ thư: sổ ghi chép bền vững giữa các lần chơi. Đường dẫn được tiêm vào để test không đụng save thật.
 
+const Defs = preload("res://core/defs.gd")
 const DEFAULT_PATH := "user://cothu.json"
 
 var path: String = DEFAULT_PATH
@@ -22,7 +23,13 @@ func load_file() -> void:
 	if typeof(parsed) == TYPE_DICTIONARY:
 		for k in data.keys():
 			if parsed.has(k) and typeof(parsed[k]) == TYPE_ARRAY:
-				data[k] = parsed[k]
+				# old saves store the Vietnamese IDs: migrate them to the English ones
+				var ids: Array = []
+				for id in parsed[k]:
+					var en := Defs.from_legacy(String(id))
+					if not (en in ids):
+						ids.append(en)
+				data[k] = ids
 
 func save_file() -> bool:
 	var dir := path.get_base_dir()

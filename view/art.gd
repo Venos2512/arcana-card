@@ -23,6 +23,7 @@ static func icon(name: String) -> Texture2D:
 
 ## Ảnh sinh vật (cắt rời). Biến thể đột biến dùng khi có Huyết Độc.
 static func creature_tex(id: String, mutated: bool = false) -> Texture2D:
+	id = Defs.asset_id(id)
 	if mutated:
 		var v := tex("res://assets/art/creatures/%s_huyetdoc.png" % id)
 		if v != null:
@@ -33,9 +34,11 @@ static func creature_tex(id: String, mutated: bool = false) -> Texture2D:
 	return _placeholder(id)
 
 static func has_variant(id: String) -> bool:
+	id = Defs.asset_id(id)
 	return ResourceLoader.exists("res://assets/art/creatures/%s_huyetdoc.png" % id)
 
 static func model_path(id: String) -> String:
+	id = Defs.asset_id(id)
 	return "res://assets/models/%s.glb" % id
 
 static func has_model(id: String) -> bool:
@@ -117,6 +120,7 @@ static func card_back_tex() -> Texture2D:
 
 ## Minh hoạ thẻ: cards/<id>.png (mực in). Dự phòng tạm: ảnh cắt cũ, đã đổi sang tông mực.
 static func card_art(id: String, mutated: bool = false) -> Texture2D:
+	id = Defs.asset_id(id)
 	if mutated:
 		var v := tex("res://assets/art/cards/%s_huyetdoc.png" % id)
 		if v != null:
@@ -127,10 +131,12 @@ static func card_art(id: String, mutated: bool = false) -> Texture2D:
 	return creature_tex(id, mutated)
 
 static func card_art_is_final(id: String) -> bool:
+	id = Defs.asset_id(id)
 	return ResourceLoader.exists("res://assets/art/cards/%s.png" % id)
 
 ## Biểu tượng mực đen; bản `_light` cho nền tối.
 static func ink_icon(name: String, light: bool = false) -> Texture2D:
+	name = Defs.asset_id(name)
 	if light:
 		var l := icon(name + "_light")
 		if l != null:

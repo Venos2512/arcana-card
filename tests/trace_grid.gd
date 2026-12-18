@@ -38,7 +38,7 @@ func _init() -> void:
 			run.choose_keep(run.survivors[0]["cid"], run.survivors[0]["traits"][0])
 		var pick := 0
 		for i in run.rewards.size():
-			if run.rewards[i].get("id", "") == "ran":
+			if run.rewards[i].get("id", "") == "viper":
 				pick = i
 		run.choose_reward(pick)
 		b = run.new_battle()

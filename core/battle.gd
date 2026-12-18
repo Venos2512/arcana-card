@@ -33,7 +33,7 @@ var stats := {"mutations": 0, "evolutions": 0, "evolved_turn": -1}
 
 var _next_uid := 1
 var _next_qid := 1
-var _next_tin_cid := 100000
+var _next_token_cid := 100000
 var _pending: Array = []
 var _out: Array = []
 
@@ -52,10 +52,10 @@ func setup(params: Dictionary) -> void:
 	deck = _copy_cards(params.get("deck", []))
 	if params.get("shuffle", true):
 		_shuffle(deck)
-	var w: Dictionary = Defs.WAVES.get(battle_index, {"scripted": [], "pool": ["xuong"]})
+	var w: Dictionary = Defs.WAVES.get(battle_index, {"scripted": [], "pool": ["bone_thrall"]})
 	scripted = params.get("scripted", w["scripted"])
 	pool = params.get("pool", w["pool"])
-	var su: Array = params.get("start_units", [{"id": "tin_do", "lane": 1}])
+	var su: Array = params.get("start_units", [{"id": "acolyte", "lane": 1}])
 	for s in su:
 		_new_unit(s["id"], P, int(s["lane"]), -1, ["", ""], 0)
 	phase = "setup"
@@ -169,7 +169,7 @@ func _new_unit(id: String, side: int, lane: int, cid: int, slots: Array, born: i
 		"born": born, "cid": cid, "shield": false, "stun": false, "web": false,
 		"poison": null, "poison_dealt": false, "evolve_ready": false, "alive": true,
 	}
-	u["shield"] = "mai_cung" in u["innate"] or "mai_cung" in u["slots"]
+	u["shield"] = "hard_shell" in u["innate"] or "hard_shell" in u["slots"]
 	_next_uid += 1
 	units[u["uid"]] = u
 	board[side][lane] = u["uid"]
@@ -187,8 +187,8 @@ func debug_place(side: int, lane: int, id: String, opts: Dictionary = {}) -> Dic
 	return u
 
 func debug_card(id: String, slots: Array = ["", ""]) -> Dictionary:
-	var c := {"cid": _next_tin_cid, "id": id, "slots": slots.duplicate(), "lent": false}
-	_next_tin_cid += 1
+	var c := {"cid": _next_token_cid, "id": id, "slots": slots.duplicate(), "lent": false}
+	_next_token_cid += 1
 	hand.append(c)
 	return c
 
@@ -216,10 +216,10 @@ func _begin_player_turn() -> void:
 			var c: Dictionary = deck.pop_front()
 			hand.append(c)
 			_ev({"t": "draw", "cid": c["cid"], "id": c["id"], "from": "deck", "slots": c["slots"].duplicate(), "deck_count": deck.size()})
-		var tin := {"cid": _next_tin_cid, "id": "tin_do", "slots": ["", ""], "lent": false}
-		_next_tin_cid += 1
-		hand.append(tin)
-		_ev({"t": "draw", "cid": tin["cid"], "id": "tin_do", "from": "free", "slots": ["", ""], "deck_count": deck.size()})
+		var acolyte := {"cid": _next_token_cid, "id": "acolyte", "slots": ["", ""], "lent": false}
+		_next_token_cid += 1
+		hand.append(acolyte)
+		_ev({"t": "draw", "cid": acolyte["cid"], "id": "acolyte", "from": "free", "slots": ["", ""], "deck_count": deck.size()})
 	_schedule_wave()
 
 func _schedule_wave() -> void:
@@ -316,7 +316,7 @@ func _enter_arrivals() -> void:
 
 func _web_check_arrival(arr: Dictionary) -> void:
 	var m := unit_at(P, arr["lane"])
-	if not m.is_empty() and m["web"] and has_trait(m, "to_choang"):
+	if not m.is_empty() and m["web"] and has_trait(m, "stun_web"):
 		m["web"] = false
 		arr["stun"] = true
 		_ev({"t": "stun", "uid": arr["uid"], "by": m["uid"], "lane": arr["lane"], "side": E})
@@ -349,7 +349,7 @@ func _attack(u: Dictionary) -> void:
 		_ev({"t": "blocked", "uid": tid, "lane": t["lane"], "side": t["side"], "src": u["uid"]})
 		return
 	var atk: int = u["atk"]
-	if has_trait(u, "san_moi") and t["hp"] < t["max_hp"]:
+	if has_trait(u, "predator") and t["hp"] < t["max_hp"]:
 		atk += 1
 	var dmg: int = mini(atk, t["hp"])
 	t["hp"] -= dmg
@@ -364,35 +364,35 @@ func _after_damage(u: Dictionary, target, opp: int) -> void:
 	if phase == "over":
 		return
 	var side: int = u["side"]
-	if has_trait(u, "hut_mau"):
-		_heal(side, 1, u["uid"], "hut_mau")
-	var huyet := has_trait(u, "huyet_doc")
-	if huyet or has_trait(u, "noc_doc"):
+	if has_trait(u, "lifesteal"):
+		_heal(side, 1, u["uid"], "lifesteal")
+	var vampiric := has_trait(u, "blood_venom")
+	if vampiric or has_trait(u, "venom"):
 		if target == null:
-			_poison_summoner(opp, u, huyet)
+			_poison_summoner(opp, u, vampiric)
 		elif target["hp"] > 0:
-			_poison_unit(target, u, huyet)
-	if has_trait(u, "lay_dich"):
+			_poison_unit(target, u, vampiric)
+	if has_trait(u, "contagion"):
 		for d in [-1, 1]:
 			var n := unit_at(opp, u["lane"] + d)
 			if not n.is_empty():
-				_poison_unit(n, u, huyet)
+				_poison_unit(n, u, vampiric)
 
-func _poison_unit(t: Dictionary, src: Dictionary, huyet: bool) -> void:
+func _poison_unit(t: Dictionary, src: Dictionary, vampiric: bool) -> void:
 	if not t["alive"]:
 		return
 	var old = t["poison"]
-	var h: bool = huyet or (old != null and old["huyet"])
-	var s: int = src["uid"] if (huyet or old == null or not old["huyet"]) else old["src"]
-	t["poison"] = {"turns": 2, "huyet": h, "src": s, "src_side": src["side"]}
-	_ev({"t": "poison", "target": "unit", "uid": t["uid"], "side": t["side"], "lane": t["lane"], "turns": 2, "huyet": h})
+	var h: bool = vampiric or (old != null and old["vampiric"])
+	var s: int = src["uid"] if (vampiric or old == null or not old["vampiric"]) else old["src"]
+	t["poison"] = {"turns": 2, "vampiric": h, "src": s, "src_side": src["side"]}
+	_ev({"t": "poison", "target": "unit", "uid": t["uid"], "side": t["side"], "lane": t["lane"], "turns": 2, "vampiric": h})
 
-func _poison_summoner(side: int, src: Dictionary, huyet: bool) -> void:
+func _poison_summoner(side: int, src: Dictionary, vampiric: bool) -> void:
 	var old = summoner_poison[side]
-	var h: bool = huyet or (old != null and old["huyet"])
-	var s: int = src["uid"] if (huyet or old == null or not old["huyet"]) else old["src"]
-	summoner_poison[side] = {"turns": 2, "huyet": h, "src": s, "src_side": src["side"]}
-	_ev({"t": "poison", "target": "summoner", "uid": 0, "side": side, "lane": -1, "turns": 2, "huyet": h})
+	var h: bool = vampiric or (old != null and old["vampiric"])
+	var s: int = src["uid"] if (vampiric or old == null or not old["vampiric"]) else old["src"]
+	summoner_poison[side] = {"turns": 2, "vampiric": h, "src": s, "src_side": src["side"]}
+	_ev({"t": "poison", "target": "summoner", "uid": 0, "side": side, "lane": -1, "turns": 2, "vampiric": h})
 
 func _tick_poison(side: int) -> void:
 	for l in LANES:
@@ -425,12 +425,12 @@ func _tick_poison(side: int) -> void:
 
 ## Độc đã gây sát thương: Huyết Độc hồi máu (kể cả nguồn đã chết); đánh dấu tiến trình tiến hoá.
 func _poison_effects(p: Dictionary) -> void:
-	if p["huyet"]:
-		_heal(p["src_side"], 1, p["src"], "huyet_doc")
+	if p["vampiric"]:
+		_heal(p["src_side"], 1, p["src"], "blood_venom")
 	var src := unit(p["src"])
 	if not src.is_empty() and src["alive"] and Defs.EVOLUTIONS.has(src["id"]):
 		var ev: Dictionary = Defs.EVOLUTIONS[src["id"]]
-		if ev["needs"] in src["slots"] and p["huyet"] and not src["poison_dealt"]:
+		if ev["needs"] in src["slots"] and p["vampiric"] and not src["poison_dealt"]:
 			src["poison_dealt"] = true
 			src["evolve_ready"] = true
 			_ev({"t": "evolve_progress", "uid": src["uid"]})
@@ -469,11 +469,11 @@ func _remove(u: Dictionary, cause: String) -> void:
 		_ev({"t": "sacrifice", "uid": u["uid"], "lane": u["lane"], "side": u["side"], "id": u["id"]})
 	else:
 		_ev({"t": "death", "uid": u["uid"], "lane": u["lane"], "side": u["side"], "id": u["id"], "cause": cause})
-	if has_trait(u, "vong_hon"):
+	if has_trait(u, "haunt"):
 		for i in 2:
-			_pending.append({"id": "hon_qua", "side": u["side"], "lane": u["lane"], "from": u["uid"]})
-	if cause == "sacrifice" and has_trait(u, "sinh_soi"):
-		_pending.append({"id": "chuot_con", "side": u["side"], "lane": u["lane"], "from": u["uid"]})
+			_pending.append({"id": "crow_spirit", "side": u["side"], "lane": u["lane"], "from": u["uid"]})
+	if cause == "sacrifice" and has_trait(u, "breed"):
+		_pending.append({"id": "rat_pup", "side": u["side"], "lane": u["lane"], "from": u["uid"]})
 
 func _spawn_lane(side: int, from: int, reserved: Array) -> int:
 	var order := [from]
@@ -689,7 +689,7 @@ func _apply_transfer(u: Dictionary, card: Dictionary, tr: Dictionary) -> void:
 	_ev({"t": "transfer", "uid": u["uid"], "trait": t, "slot": target2, "replaced": old, "unit": _snap(u)})
 
 func _on_enter(u: Dictionary) -> void:
-	if has_trait(u, "to_choang"):
+	if has_trait(u, "stun_web"):
 		var opp := unit_at(E, u["lane"])
 		if not opp.is_empty():
 			opp["stun"] = true
@@ -765,7 +765,7 @@ func clone():
 	c.codex = null
 	c._next_uid = _next_uid
 	c._next_qid = _next_qid
-	c._next_tin_cid = _next_tin_cid
+	c._next_token_cid = _next_token_cid
 	c._pending = _pending.duplicate(true)
 	return c
 

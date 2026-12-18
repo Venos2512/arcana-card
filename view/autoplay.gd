@@ -299,7 +299,7 @@ func _greedy_action(no_fresh: bool = false) -> Dictionary:
 		var skip := false
 		for uid in a["sacs"]:
 			var uu: Dictionary = b.unit(uid)
-			if uu["id"] in ["soi", "soi_dich"] and ("huyet_doc" in uu["slots"] or "hut_mau" in uu["slots"]) and b.stats["evolutions"] == 0 and b.turn <= 5:
+			if uu["id"] in ["wolf", "plague_wolf"] and ("blood_venom" in uu["slots"] or "lifesteal" in uu["slots"]) and b.stats["evolutions"] == 0 and b.turn <= 5:
 				skip = true
 			if no_fresh and uu["born"] >= b.turn:
 				skip = true       # kịch bản giữ nguyên: không hiến tế sinh vật vừa vào bàn lượt này
@@ -317,21 +317,21 @@ func play_turn(bi: int) -> bool:
 	var names := {}
 	var act := {}
 	if bi == 0 and turn == 1:
-		act = _scripted("doi", "tin_do", false, "")
+		act = _scripted("bat", "acolyte", false, "")
 		names = {"donor": "03_donor_selection", "after": "03b_first_summon"}
 	elif bi == 0 and turn == 2:
-		act = _scripted("soi", "doi", false, "hut_mau")
+		act = _scripted("wolf", "bat", false, "lifesteal")
 		names = {"donor": "03c_donor_selection_soi", "trait": "04_trait_choice", "after": "05_emerged_soi"}
 	elif bi == 1 and turn == 1:
-		act = _scripted("ran", "tin_do", false, "")
+		act = _scripted("viper", "acolyte", false, "")
 	elif bi == 1 and turn == 2:
-		act = _scripted("soi", "ran", true, "noc_doc")
+		act = _scripted("wolf", "viper", true, "venom")
 		names = {"donor": "08a_donor_selection_b2", "trait": "08b_trait_choice_b2", "mut": "08_mutation_offer", "after": "09_after_mutation"}
 	if not act.is_empty():
 		if not await play_action(act, names):
 			return false
 	# thẻ miễn phí
-	for id in ["rua", "chuot"]:
+	for id in ["turtle", "rat"]:
 		while true:
 			var fa := _free_action(id)
 			if fa.is_empty():
@@ -433,8 +433,8 @@ func _run() -> void:
 	await _shot("05b_keep_trait")
 	var kept := false
 	for s in m.run.survivors:
-		if s["id"] in ["soi", "soi_dich"] and "hut_mau" in s["traits"]:
-			if not await _click_option("%d:%s" % [s["cid"], "hut_mau"], "giữ đặc tính"):
+		if s["id"] in ["wolf", "plague_wolf"] and "lifesteal" in s["traits"]:
+			if not await _click_option("%d:%s" % [s["cid"], "lifesteal"], "giữ đặc tính"):
 				return
 			kept = true
 			break
@@ -447,7 +447,7 @@ func _run() -> void:
 	await _shot("06_reward")
 	var ridx := -1
 	for i in m.run.rewards.size():
-		if m.run.rewards[i]["kind"] == "card" and m.run.rewards[i]["id"] == "ran":
+		if m.run.rewards[i]["kind"] == "card" and m.run.rewards[i]["id"] == "viper":
 			ridx = i
 	if ridx < 0:
 		await _fail("không có Rắn trong phần thưởng")
@@ -463,7 +463,7 @@ func _run() -> void:
 	# thẻ Sói giữ lại phải còn Hút Máu
 	var kept_ok := false
 	for c in m.game.battle.hand:
-		if c["id"] == "soi" and "hut_mau" in c["slots"]:
+		if c["id"] == "wolf" and "lifesteal" in c["slots"]:
 			kept_ok = true
 	if not kept_ok:
 		await _fail("Sói giữ lại không có Hút Máu ở trận 2")
@@ -473,10 +473,10 @@ func _run() -> void:
 	if m.game.battle.winner != 0:
 		await _fail("thua trận 2")
 		return
-	if not m.codex.has("mutations", "huyet_doc"):
+	if not m.codex.has("mutations", "blood_venom"):
 		await _fail("Cổ thư không ghi đột biến Huyết Độc")
 		return
-	if not m.codex.has("evolutions", "soi_dich"):
+	if not m.codex.has("evolutions", "plague_wolf"):
 		await _fail("Cổ thư không ghi tiến hoá Sói Dịch")
 		return
 	# màn hình thắng
@@ -512,7 +512,7 @@ func _run() -> void:
 	await _shot("12_fresh_run")
 	# Cổ thư vẫn nhớ sau khi chơi lại (đọc lại từ tệp)
 	var c2 = Codex.new(m.codex.path)
-	if not (c2.has("mutations", "huyet_doc") and c2.has("evolutions", "soi_dich")):
+	if not (c2.has("mutations", "blood_venom") and c2.has("evolutions", "plague_wolf")):
 		await _fail("Cổ thư không được lưu bền")
 		return
 	# mở Cổ thư bằng nút thật trong trận

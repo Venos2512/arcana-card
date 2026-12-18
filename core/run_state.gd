@@ -14,7 +14,7 @@ var phase := "battle"           # battle | keep | reward | won | lost
 var codex = null
 var survivors: Array = []       # ứng viên giữ đặc tính
 var rewards: Array = []
-var lent_ran := false
+var lent_viper := false
 var kept_note := ""
 var _next_cid := 1
 ## Bật ô nghi lễ (địa hình) sinh theo seed cho mỗi trận. Tắt mặc định để giữ số liệu test cũ.
@@ -31,11 +31,11 @@ func start_run(seed: int, cdx) -> void:
 	phase = "battle"
 	survivors = []
 	rewards = []
-	lent_ran = false
+	lent_viper = false
 	kept_note = ""
 	_next_cid = 1
 	deck = []
-	for id in ["doi", "soi", "rua", "chuot", "nhen", "qua"]:
+	for id in ["bat", "wolf", "turtle", "rat", "spider", "crow"]:
 		deck.append(_make_card(id))
 
 ## Thêm thẻ vào bộ bài của ván (dùng cho prototype).
@@ -140,7 +140,7 @@ func _new_rogue_battle():
 	_pre_battle = {"deck": deck.duplicate(true), "hp": hp_run, "max": max_hp_run}
 	var params := {"seed": seed_value * 7919 + act * 104729 + floor_i * 613 + 13, "battle_index": act,
 		"hand": [], "deck": deck, "opening": 4, "draw_mode": "choose", "codex": codex,
-		"player_hp": hp_run, "player_max_hp": max_hp_run, "start_units": [{"id": "tin_do", "lane": 1}],
+		"player_hp": hp_run, "player_max_hp": max_hp_run, "start_units": [{"id": "acolyte", "lane": 1}],
 		"scripted": [], "pool": ad["pool"], "terrain": ad["terrain"], "enemy_name": ad["enemy"],
 		"army": int(Defs.ARMY.get(node, 8))}
 	match node:
@@ -174,15 +174,15 @@ func _rogue_end(b) -> String:
 	var cr: Array = Defs.COINS.get(node, [3, 5])
 	last_coins = rng.randi_range(cr[0], cr[1])
 	coins += last_coins
-	var r := "T"
+	var r := "common"
 	if node == "elite":
-		r = "H"
+		r = "rare"
 	elif node == "boss":
-		r = "C"
+		r = "ancient"
 	reward_cards = _pick_cards(r, 3)
 	# trận thường từ chặng 2: một lựa chọn là thẻ Hiếm
 	if node == "battle" and act >= 1 and reward_cards.size() > 2:
-		var h := _pick_cards("H", 1)
+		var h := _pick_cards("rare", 1)
 		if not h.is_empty():
 			reward_cards[2] = h[0]
 	phase = "reward"
@@ -222,7 +222,7 @@ func _apply_battle_cards(b) -> void:
 			c["marked"] = true
 		var slots: Array = []
 		# trốn trong Bóng Tối lúc hết trận không tính là sống sót (chặn mẹo cất con quý vào ô không bị đánh)
-		var survived: bool = u["alive"] and b.tile_id(u["lane"]) != "bong_toi"
+		var survived: bool = u["alive"] and b.tile_id(u["lane"]) != "darkness"
 		for s in u["slots"]:
 			var is_mut: bool = s != "" and Defs.TRAITS.get(s, {}).get("mutation", false)
 			if survived or is_mut:
@@ -321,7 +321,7 @@ func camp_leave() -> void:
 
 func _gen_shop() -> void:
 	stock = []
-	for r in ["T", "H", "C" if rng.randf() < 0.4 else "H"]:
+	for r in ["common", "rare", "ancient" if rng.randf() < 0.4 else "rare"]:
 		var ids := _pick_cards(r, 1)
 		if not ids.is_empty():
 			stock.append({"id": ids[0], "price": Defs.PRICE[r], "sold": false})
@@ -369,7 +369,7 @@ func event_choose(opt: String) -> void:
 	match opt:
 		"drink":
 			hp_run = maxi(1, hp_run - 4)
-			var ids := _pick_cards("H", 1)
+			var ids := _pick_cards("rare", 1)
 			if not ids.is_empty():
 				deck.append(_make_card(ids[0]))
 				note = "Mất 4 máu, nhận %s." % Defs.cname(ids[0])
@@ -386,7 +386,7 @@ func event_choose(opt: String) -> void:
 				var k := rng.randi_range(0, deck.size() - 1)
 				var gone: Dictionary = deck[k]
 				deck.remove_at(k)
-				var ids2 := _pick_cards("C", 1)
+				var ids2 := _pick_cards("ancient", 1)
 				if not ids2.is_empty():
 					deck.append(_make_card(ids2[0]))
 					note = "Mất %s, nhận %s." % [Defs.cname(gone["id"]), Defs.cname(ids2[0])]
@@ -413,24 +413,24 @@ func new_battle():
 	var hand_cards: Array = []
 	var rest: Array = []
 	if battle_index == 0:
-		for id in ["doi", "soi", "rua"]:
+		for id in ["bat", "wolf", "turtle"]:
 			hand_cards.append(_find(id))
 		for c in deck:
 			if not (c in hand_cards):
 				rest.append(c)
 	else:
 		# Sói (bản có đặc tính giữ lại nếu có), Rắn, Dơi, Rùa
-		var soi := {}
+		var wolf := {}
 		for c in deck:
-			if c["id"] == "soi" and (soi.is_empty() or c["slots"][0] != "" or c["slots"][1] != ""):
-				soi = c
-		var ran := _find("ran")
-		lent_ran = false
-		if ran.is_empty():
-			ran = {"cid": _next_cid, "id": "ran", "slots": ["", ""], "lent": true}
+			if c["id"] == "wolf" and (wolf.is_empty() or c["slots"][0] != "" or c["slots"][1] != ""):
+				wolf = c
+		var viper := _find("viper")
+		lent_viper = false
+		if viper.is_empty():
+			viper = {"cid": _next_cid, "id": "viper", "slots": ["", ""], "lent": true}
 			_next_cid += 1
-			lent_ran = true
-		hand_cards = [soi, ran, _find("doi"), _find("rua")]
+			lent_viper = true
+		hand_cards = [wolf, viper, _find("bat"), _find("turtle")]
 		for c in deck:
 			if not (c in hand_cards):
 				rest.append(c)
@@ -498,7 +498,7 @@ func _to_reward() -> void:
 		var t = pool[i]
 		pool[i] = pool[j]
 		pool[j] = t
-	rewards = [{"kind": "card", "id": "ran"}, {"kind": "card", "id": pool[0]}, {"kind": "card", "id": pool[1]}]
+	rewards = [{"kind": "card", "id": "viper"}, {"kind": "card", "id": pool[0]}, {"kind": "card", "id": pool[1]}]
 	# xáo thứ tự hiển thị để Rắn không luôn ở vị trí đầu
 	var k := rng.randi_range(0, 2)
 	var tmp = rewards[0]

@@ -16,7 +16,7 @@ func _hand_ids(b) -> Array:
 func test_battle1_setup(t) -> void:
 	var run := RunState.new()
 	run.start_run(5, H.codex())
-	var b := run.new_battle()
+	var b = run.new_battle()
 	b.start()
 	t.eq(_hand_ids(b), ["doi", "soi", "rua"], "tay bài trận 1")
 	t.eq(b.deck.size(), 3, "bộ bài 3 lá")
@@ -34,7 +34,7 @@ func test_deck_shuffled_by_seed(t) -> void:
 	for s in 12:
 		var run := RunState.new()
 		run.start_run(s, H.codex())
-		var b := run.new_battle()
+		var b = run.new_battle()
 		var o := ""
 		for c in b.deck:
 			o += c["id"] + ","
@@ -51,7 +51,7 @@ func _intended_to_keep(t, cdx):
 	run.start_run(3, cdx)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1
-	var b := run.new_battle()
+	var b = run.new_battle()
 	b.start()
 	# lượt 1: hiến tế Tín Đồ -> Dơi
 	var tin: Dictionary = b.unit_at(0, 1)
@@ -59,7 +59,7 @@ func _intended_to_keep(t, cdx):
 	for c in b.hand:
 		if c["id"] == "doi":
 			doi = c
-	var r := b.play_card(doi["cid"], 1, [tin["uid"]])
+	var r = b.play_card(doi["cid"], 1, [tin["uid"]])
 	t.check(r["ok"], "T1: Dơi")
 	t.eq(H.lane_id(b, 0, 1), "doi", "Dơi ở làn 2")
 	b.end_turn()
@@ -78,7 +78,7 @@ func _intended_to_keep(t, cdx):
 	if dd.is_empty():
 		return [run, b]
 	var lane: int = dd["lane"]
-	var r2 := b.play_card(soi["cid"], lane, [dd["uid"]], {"trait": "hut_mau", "mutate": false, "slot": 0})
+	var r2 = b.play_card(soi["cid"], lane, [dd["uid"]], {"trait": "hut_mau", "mutate": false, "slot": 0})
 	t.check(r2["ok"], "T2: Sói + Hút Máu " + r2["reason"])
 	t.eq(b.unit_at(0, lane)["slots"][0], "hut_mau", "Sói mang Hút Máu")
 	return [run, b]
@@ -87,7 +87,7 @@ func test_kept_trait_and_reward_flow(t) -> void:
 	var cdx := H.codex()
 	var run := RunState.new()
 	run.start_run(2, cdx)
-	var b := run.new_battle()
+	var b = run.new_battle()
 	b.start()
 	b.debug_place(0, 0, "soi", {"cid": 2, "slots": ["hut_mau", ""]})
 	b.debug_place(0, 1, "doi", {"cid": 1, "slots": ["", ""]})
@@ -115,7 +115,7 @@ func test_kept_trait_and_reward_flow(t) -> void:
 func test_no_survivor_with_traits_says_so_and_continues(t) -> void:
 	var run := RunState.new()
 	run.start_run(2, H.codex())
-	var b := run.new_battle()
+	var b = run.new_battle()
 	b.start()
 	b.debug_place(0, 0, "soi", {"cid": 2})
 	b.hp[1] = 0
@@ -128,7 +128,7 @@ func test_no_survivor_with_traits_says_so_and_continues(t) -> void:
 func test_other_traits_lost_after_battle(t) -> void:
 	var run := RunState.new()
 	run.start_run(2, H.codex())
-	var b := run.new_battle()
+	var b = run.new_battle()
 	b.start()
 	b.debug_place(0, 0, "soi", {"cid": 2, "slots": ["hut_mau", "mai_cung"]})
 	b.hp[1] = 0
@@ -142,7 +142,7 @@ func test_other_traits_lost_after_battle(t) -> void:
 func test_reward_card_added_or_coins(t) -> void:
 	var run := RunState.new()
 	run.start_run(4, H.codex())
-	var b := run.new_battle()
+	var b = run.new_battle()
 	b.start()
 	b.hp[1] = 0
 	b._check_end()
@@ -154,7 +154,7 @@ func test_reward_card_added_or_coins(t) -> void:
 	t.eq(run.battle_index, 1, "sang trận 2")
 
 func _to_battle2(run: RunState, take_ran: bool) -> void:
-	var b := run.new_battle()
+	var b = run.new_battle()
 	b.start()
 	b.hp[1] = 0
 	b._check_end()
@@ -172,7 +172,7 @@ func test_battle2_opening_hand_with_ran_taken(t) -> void:
 	var run := RunState.new()
 	run.start_run(6, H.codex())
 	_to_battle2(run, true)
-	var b := run.new_battle()
+	var b = run.new_battle()
 	b.start()
 	t.eq(_hand_ids(b).slice(0, 4), ["soi", "ran", "doi", "rua"], "tay bài trận 2")
 	t.check(not run.lent_ran, "Rắn thật, không phải mượn")
@@ -184,7 +184,7 @@ func test_battle2_lent_ran_when_not_taken(t) -> void:
 	var run := RunState.new()
 	run.start_run(6, H.codex())
 	_to_battle2(run, false)
-	var b := run.new_battle()
+	var b = run.new_battle()
 	b.start()
 	t.check(run.lent_ran, "Rắn được mượn")
 	t.eq(_hand_ids(b).slice(0, 4), ["soi", "ran", "doi", "rua"], "tay bài vẫn có Rắn")
@@ -198,7 +198,7 @@ func test_battle2_lent_ran_when_not_taken(t) -> void:
 func test_battle2_kept_trait_copy_in_hand(t) -> void:
 	var run := RunState.new()
 	run.start_run(6, H.codex())
-	var b := run.new_battle()
+	var b = run.new_battle()
 	b.start()
 	b.debug_place(0, 0, "soi", {"cid": run.deck[1]["cid"], "slots": ["hut_mau", ""]})
 	b.hp[1] = 0
@@ -206,7 +206,7 @@ func test_battle2_kept_trait_copy_in_hand(t) -> void:
 	run.end_battle(b)
 	run.choose_keep(run.deck[1]["cid"], "hut_mau")
 	run.choose_reward(0)
-	var b2 := run.new_battle()
+	var b2 = run.new_battle()
 	b2.start()
 	t.eq(b2.hand[0]["id"], "soi", "Sói đầu tiên")
 	t.eq(b2.hand[0]["slots"], ["hut_mau", ""], "bản có đặc tính giữ lại")
@@ -246,7 +246,7 @@ func test_codex_persistence_and_restart(t) -> void:
 func test_codex_records_on_accept_only(t) -> void:
 	var cdx := H.codex()
 	var b := H.battle({"codex": cdx})
-	var ran := b.debug_place(0, 0, "ran")
+	var ran = b.debug_place(0, 0, "ran")
 	var soi := H.card(b, "soi", ["hut_mau", ""])
 	b.play_card(soi["cid"], 0, [ran["uid"]], {"trait": "noc_doc", "mutate": true, "slot": -1})
 	t.check(cdx.has("mutations", "huyet_doc"), "ghi khi chấp nhận")
@@ -288,7 +288,7 @@ func test_intended_path_events_in_detail(t) -> void:
 	run.start_run(1, cdx)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
-	var b := run.new_battle()
+	var b = run.new_battle()
 	Bots.play_battle(b, run, "intended", rng)
 	t.eq(b.winner, 0, "thắng trận 1")
 	t.eq(run.end_battle(b), "keep", "keep")
@@ -301,10 +301,10 @@ func test_intended_path_events_in_detail(t) -> void:
 	for i in run.rewards.size():
 		if run.rewards[i]["id"] == "ran" if run.rewards[i]["kind"] == "card" else false:
 			run.choose_reward(i)
-	var b2 := run.new_battle()
+	var b2 = run.new_battle()
 	b2.start()
 	# T1: hiến tế Tín Đồ -> Rắn, T2: hiến tế Rắn -> Sói -> đột biến
-	var tin := b2.unit_at(0, 1)
+	var tin = b2.unit_at(0, 1)
 	var ran := {}
 	for c in b2.hand:
 		if c["id"] == "ran":
@@ -333,7 +333,7 @@ func test_intended_path_events_in_detail(t) -> void:
 			soi = c
 	t.check("noc_doc" in b2.transfer_options(soi, [rn["uid"]]), "Rắn đề nghị Nọc Độc")
 	t.check(b2.transfer_plan(soi, "noc_doc")["mutation"], "đề nghị đột biến Huyết Độc")
-	var r := b2.play_card(soi["cid"], rn["lane"], [rn["uid"]], {"trait": "noc_doc", "mutate": true, "slot": -1})
+	var r = b2.play_card(soi["cid"], rn["lane"], [rn["uid"]], {"trait": "noc_doc", "mutate": true, "slot": -1})
 	t.check(r["ok"], "T2: Sói đột biến")
 	t.eq(H.find_ev(r["events"], "mutation")["id"], "huyet_doc", "sự kiện đột biến")
 	t.check(cdx.has("mutations", "huyet_doc"), "ghi vào Cổ thư")

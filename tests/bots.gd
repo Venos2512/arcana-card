@@ -36,7 +36,7 @@ static func combos(items: Array, k: int) -> Array:
 
 ## Mối đe doạ ở làn (kẻ địch đang đứng hoặc sắp tới nếu làn trống).
 static func lane_threat(b: Battle, lane: int) -> float:
-	var en := b.unit_at(1, lane)
+	var en = b.unit_at(1, lane)
 	if not en.is_empty():
 		return en["atk"]
 	for q in b.queue:
@@ -46,7 +46,7 @@ static func lane_threat(b: Battle, lane: int) -> float:
 
 static func lane_score(b: Battle, lane: int, id: String) -> float:
 	var d: Dictionary = Defs.CREATURES[id]
-	var en := b.unit_at(1, lane)
+	var en = b.unit_at(1, lane)
 	var threat := lane_threat(b, lane)
 	var s := 0.0
 	if id == "rua":
@@ -64,16 +64,16 @@ static func lane_score(b: Battle, lane: int, id: String) -> float:
 ## Liệt kê mọi hành động chơi thẻ hợp lệ (kèm lựa chọn truyền đặc tính).
 static func candidates(b: Battle) -> Array:
 	var out: Array = []
-	var elig := b.eligible_sacrifices()
+	var elig = b.eligible_sacrifices()
 	for c in b.hand:
-		var cost := b.card_cost(c)
+		var cost = b.card_cost(c)
 		if cost > elig.size():
 			continue
 		for sacs in combos(elig, cost):
-			var opts := b.transfer_options(c, sacs)
+			var opts = b.transfer_options(c, sacs)
 			var transfers: Array = [{}]
 			for tr in opts:
-				var plan := b.transfer_plan(c, tr)
+				var plan = b.transfer_plan(c, tr)
 				var t1 := {"trait": tr, "mutate": false, "slot": 0}
 				if plan["plain_slot"] >= 0:
 					t1["slot"] = plan["plain_slot"]
@@ -96,7 +96,7 @@ static func score_action(b: Battle, a: Dictionary) -> float:
 		s -= unit_value(b.unit(uid))
 	# Quạ / Chuột sinh thêm
 	for uid in a["sacs"]:
-		var uu := b.unit(uid)
+		var uu = b.unit(uid)
 		if "vong_hon" in uu["innate"]:
 			s += 1.5
 		if "sinh_soi" in uu["innate"]:
@@ -140,18 +140,18 @@ static func random_turn(b: Battle, rng: RandomNumberGenerator) -> void:
 			return
 		var r := rng.randf()
 		if r < 0.15:
-			var us := b.units_on(0)
+			var us = b.units_on(0)
 			if not us.is_empty():
 				var u: Dictionary = us[rng.randi_range(0, us.size() - 1)]
-				var tg := b.move_targets(u["uid"])
+				var tg = b.move_targets(u["uid"])
 				if not tg.is_empty():
 					b.move_unit(u["uid"], tg[rng.randi_range(0, tg.size() - 1)])
 			continue
 		if b.hand.is_empty():
 			return
 		var c: Dictionary = b.hand[rng.randi_range(0, b.hand.size() - 1)]
-		var cost := b.card_cost(c)
-		var elig := b.eligible_sacrifices()
+		var cost = b.card_cost(c)
+		var elig = b.eligible_sacrifices()
 		if cost > elig.size():
 			continue
 		var pick := elig.duplicate()
@@ -160,15 +160,15 @@ static func random_turn(b: Battle, rng: RandomNumberGenerator) -> void:
 			var k := rng.randi_range(0, pick.size() - 1)
 			sacs.append(pick[k])
 			pick.remove_at(k)
-		var lanes := b.valid_lanes(sacs)
+		var lanes = b.valid_lanes(sacs)
 		if lanes.is_empty():
 			continue
 		var lane: int = lanes[rng.randi_range(0, lanes.size() - 1)]
 		var tr := {}
-		var opts := b.transfer_options(c, sacs)
+		var opts = b.transfer_options(c, sacs)
 		if not opts.is_empty() and rng.randf() < 0.6:
 			var t: String = opts[rng.randi_range(0, opts.size() - 1)]
-			var plan := b.transfer_plan(c, t)
+			var plan = b.transfer_plan(c, t)
 			tr = {"trait": t, "mutate": plan["mutation"] and rng.randf() < 0.5, "slot": rng.randi_range(0, 1)}
 		if b.validate_play(c["cid"], lane, sacs, tr) != "":
 			tr = {}
@@ -210,7 +210,7 @@ static func _scripted_play(b: Battle, card_id: String, sac_id: String, mutate: b
 			best_lane = l
 	var tr := {}
 	if trait_id != "" and trait_id in b.transfer_options(card, [sac["uid"]]):
-		var plan := b.transfer_plan(card, trait_id)
+		var plan = b.transfer_plan(card, trait_id)
 		tr = {"trait": trait_id, "mutate": mutate and plan["mutation"], "slot": plan["plain_slot"] if plan["plain_slot"] >= 0 else 0}
 	b.play_card(card["cid"], best_lane, [sac["uid"]], tr)
 
@@ -219,7 +219,7 @@ static func _free_cards_only(b: Battle) -> void:
 	for id in ["rua", "chuot"]:
 		for c in b.hand.duplicate():
 			if c["id"] == id:
-				var lanes := b.valid_lanes([])
+				var lanes = b.valid_lanes([])
 				if lanes.is_empty():
 					return
 				var best_lane: int = lanes[0]
@@ -240,7 +240,7 @@ static func greedy_turn_protect(b: Battle, rng: RandomNumberGenerator) -> void:
 		for a in cands:
 			var skip := false
 			for uid in a["sacs"]:
-				var uu := b.unit(uid)
+				var uu = b.unit(uid)
 				if uu["id"] in ["soi", "soi_dich"] and ("huyet_doc" in uu["slots"] or "hut_mau" in uu["slots"]):
 					skip = true
 			if skip:
@@ -283,7 +283,7 @@ static func run_game(seed: int, policy: String, codex) -> Dictionary:
 	run.start_run(seed, codex)
 	var res := {"b1_win": false, "b2_win": false, "b1_turns": 0, "b2_turns": 0, "evolved_b2": false,
 		"mutated_b2": false, "stuck": false, "kept": "", "lent": false, "evolved_b1": false}
-	var b := run.new_battle()
+	var b = run.new_battle()
 	var r1 := play_battle(b, run, policy, rng)
 	res["b1_turns"] = r1["turns"]
 	res["evolved_b1"] = r1["evolved"] > 0
@@ -338,7 +338,7 @@ static func run_game(seed: int, policy: String, codex) -> Dictionary:
 		_:
 			pick = rng.randi_range(0, run.rewards.size() - 1)
 	run.choose_reward(pick)
-	var b2 := run.new_battle()
+	var b2 = run.new_battle()
 	res["lent"] = run.lent_ran
 	var r2 := play_battle(b2, run, policy, rng)
 	res["b2_turns"] = r2["turns"]

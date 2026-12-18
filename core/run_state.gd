@@ -3,6 +3,7 @@ extends RefCounted
 
 const Defs = preload("res://core/defs.gd")
 const Battle = preload("res://core/battle.gd")
+var battle_script = Battle  # đổi sang battle_grid.gd cho sân 3x5
 
 var seed_value := 1
 var rng := RandomNumberGenerator.new()
@@ -47,8 +48,8 @@ func _find(id: String) -> Dictionary:
 ## Sau khi cho phép hiến tế ngay sinh vật vừa triệu hồi, máu Triệu Hồi Sư địch tăng để giữ độ khó.
 const ENEMY_HP_BY_BATTLE := [10, 10]
 
-func new_battle() -> Battle:
-	var b := Battle.new()
+func new_battle():
+	var b = battle_script.new()
 	var hand_cards: Array = []
 	var rest: Array = []
 	if battle_index == 0:
@@ -79,7 +80,7 @@ func new_battle() -> Battle:
 	return b
 
 ## Gọi khi trận kết thúc. Trả về "keep" (thắng trận 1), "won", hoặc "lost".
-func end_battle(b: Battle) -> String:
+func end_battle(b) -> String:
 	if b.winner != Battle.P:
 		phase = "lost"
 		return phase

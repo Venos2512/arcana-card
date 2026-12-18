@@ -6,6 +6,7 @@ const FILES := [
 	"res://tests/test_ritual.gd",
 	"res://tests/test_traits.gd",
 	"res://tests/test_run.gd",
+	"res://tests/test_grid.gd",
 ]
 
 var passed := 0

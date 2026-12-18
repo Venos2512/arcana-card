@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://c0isd502dqpe1"
+path="res://.godot/imported/arcana_post_copy.glsl-a9b77c42d955e274fb0803c5630b4063.res"
+
+[deps]
+
+source_file="res://view/post/arcana_post_copy.glsl"
+dest_files=["res://.godot/imported/arcana_post_copy.glsl-a9b77c42d955e274fb0803c5630b4063.res"]
+
+[params]
+

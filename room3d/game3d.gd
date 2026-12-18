@@ -488,7 +488,12 @@ const ENEMY_PAPER := Color(0.88, 0.72, 0.66)
 
 ## One card face (same design in the hand and on the table): paper, art, name on top, a bottom line,
 ## optional rules text. Built lying flat in the parent's XZ plane, top edge towards -Z.
-func _card_face(parent: Node3D, id: String, mutated: bool, paper: Color, ink: Color, bottom: String, body := "") -> MeshInstance3D:
+## `stats` (optional): {"cost": String, "atk": String, "hp": String, "traits": Array} for cards that
+## have a layered parallax frame (assets/art/cardfx/<id>/): the numbers go into the frame's slots.
+func _card_face(parent: Node3D, id: String, mutated: bool, paper: Color, ink: Color, bottom: String, body := "", stats := {}) -> MeshInstance3D:
+	var slots := _fx_slots(id)
+	if not slots.is_empty() and not stats.is_empty():
+		return _fx_card_face(parent, id, slots, stats)
 	var card := _box(parent, CARD3D, Vector3.ZERO, _mat(paper, true))
 	if not Defs.is_spell(id):
 		_art_quad(parent, id, mutated, Vector2(0.36, 0.26), Vector3(0, 0.012, -0.03))
@@ -497,6 +502,61 @@ func _card_face(parent: Node3D, id: String, mutated: bool, paper: Color, ink: Co
 	if body != "":
 		parent.add_child(_face_text(body, 14, ink, Vector3(0, 0.013, -0.02)))
 	return card
+
+## Layered parallax cards (view/cardfx). A folder assets/art/cardfx/<id>/ with frame/bg/mid/fg/depth
+## and window.json "slots" (UV, top-left origin) turns that creature's card into a ParallaxCard.
+const CARDFX_DIR := "res://assets/art/cardfx/"
+const FX_TEXT := Color(1.0, 0.96, 0.88)
+const FX_INK := Color(0.2, 0.1, 0.06)
+var _fx_slot_cache := {}
+
+func _fx_slots(id: String) -> Dictionary:
+	if _fx_slot_cache.has(id):
+		return _fx_slot_cache[id]
+	var out := {}
+	var p := CARDFX_DIR + id + "/window.json"
+	if ResourceLoader.exists(CARDFX_DIR + id + "/frame.png") and FileAccess.file_exists(p):
+		var js = JSON.parse_string(FileAccess.get_file_as_string(p))
+		if js is Dictionary and js.has("slots"):
+			out = js["slots"]
+	_fx_slot_cache[id] = out
+	return out
+
+## Card face from the parallax card: lies flat in the parent's XZ plane, CARD3D.x wide, top edge
+## towards -Z. Name, numeral, cost, attack and HP are printed into the frame's slots.
+func _fx_card_face(parent: Node3D, id: String, slots: Dictionary, stats: Dictionary) -> MeshInstance3D:
+	var pc := ParallaxCard.create(id)
+	pc.floating = false
+	var s := CARD3D.x / pc.W
+	pc.scale = Vector3.ONE * s
+	pc.rotation_degrees = Vector3(-90, 0, 0)
+	parent.add_child(pc)
+	var len := pc.L * s
+	var at := func(key: String) -> Vector3:
+		var uv: Array = slots[key]
+		return Vector3((float(uv[0]) - 0.5) * CARD3D.x, 0.014, (float(uv[1]) - 0.5) * len)
+	var d: Dictionary = Defs.CREATURES.get(id, {})
+	if slots.has("name"):
+		parent.add_child(_slot_text(Defs.cname(id), 22, FX_INK, 0, at.call("name")))
+	if slots.has("numeral") and d.has("numeral"):
+		parent.add_child(_slot_text(String(d["numeral"]), 18, FX_INK, 0, at.call("numeral")))
+	if slots.has("cost") and stats.has("cost"):
+		parent.add_child(_slot_text(String(stats["cost"]), 20, FX_TEXT, 8, at.call("cost")))
+	if slots.has("atk") and stats.has("atk"):
+		parent.add_child(_slot_text(String(stats["atk"]), 30, FX_TEXT, 10, at.call("atk")))
+	if slots.has("hp") and stats.has("hp"):
+		parent.add_child(_slot_text(String(stats["hp"]), 30, FX_TEXT, 10, at.call("hp")))
+	return pc.face
+
+func _slot_text(text: String, fsize: int, col: Color, outline: int, pos: Vector3) -> Label3D:
+	var lb := _label3d(text, fsize, false)
+	lb.no_depth_test = false
+	lb.outline_size = outline
+	lb.modulate = col
+	lb.pixel_size = 0.0028
+	lb.rotation_degrees.x = -90
+	lb.position = pos
+	return lb
 
 ## A creature on the board is drawn as its card lying face up in the cell; status / terrain /
 ## attack forecast float above it.
@@ -512,7 +572,10 @@ func _unit_piece(u: Dictionary, at: Vector3, strike: Dictionary) -> void:
 	var paper := C_CARD if side == Battle.P else ENEMY_PAPER
 	if u["id"] == "acolyte":
 		paper = C_CARD_TOKEN
-	_card_face(root, u["id"], "blood_venom" in u["slots"], paper, Color(0.12, 0.08, 0.05), "%s   %s" % [atk_t, hp_t])
+	var u_atk := ("%d+%d" % [u["atk"], sup]) if sup > 0 else str(u["atk"])
+	var u_hp := ("%d/%d" % [u["hp"], u["max_hp"]]) if u["hp"] < u["max_hp"] else str(u["hp"])
+	_card_face(root, u["id"], "blood_venom" in u["slots"], paper, Color(0.12, 0.08, 0.05), "%s   %s" % [atk_t, hp_t], "",
+		{"atk": u_atk, "hp": u_hp})
 	# side marker: a thin coloured rim under the card
 	_box(root, Vector3(CARD3D.x + 0.03, 0.006, CARD3D.z + 0.03), Vector3(0, -0.008, 0), _mat(COL_PLAYER if side == Battle.P else COL_ENEMY, true))
 	var lines: Array = []
@@ -647,8 +710,10 @@ func _draw_hand() -> void:
 		var cost_t := ("♥%d" % cs["hp_cost"]) if cs["hp_cost"] > 0 else ("%d máu" % cs["cost"])
 		var ink := Color(0.12, 0.08, 0.05) if playable else Color(0.3, 0.27, 0.24)
 		var bottom := cost_t + (("   ⚔%d ♥%d" % [cs["atk"], cs["hp"]]) if not spell else "   PHÉP")
+		var fx_stats := {} if spell else {"cost": (("%d♥" % cs["hp_cost"]) if cs["hp_cost"] > 0 else str(cs["cost"])),
+			"atk": str(cs["atk"]), "hp": str(cs["hp"])}
 		var card := _card_face(root, c["id"], "blood_venom" in c["slots"], col, ink, bottom,
-			String(Defs.SPELLS[c["id"]]["text"]) if spell else "")
+			String(Defs.SPELLS[c["id"]]["text"]) if spell else "", fx_stats)
 		if selected:
 			card.material_overlay = _hl(HL_SEL)
 		_add_picker(root, Vector3(CARD3D.x, 0.03, CARD3D.z), {"kind": "card", "cid": cid})

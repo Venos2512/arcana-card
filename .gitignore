@@ -1,0 +1,23 @@
+# Godot cache (Xogot / editor regenerates it)
+.godot/
+*.tmp
+
+# Build output and export templates
+build/
+export_templates/
+
+# Heavy source art and work folders (kept only on the PC)
+art3d/
+docs/concept/
+tools/art/
+tools/art2/
+tools/art_old/
+tools/room/
+tools/models3d/
+tools/model3d/
+
+# Screenshots and logs
+shots/
+shots_before/
+shots_exe/
+shots_log.txt

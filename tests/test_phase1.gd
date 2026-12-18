@@ -128,12 +128,16 @@ func test_enemy_breaks_candle_wall(t) -> void:
 	t.eq(b.tile_id(12), "", "Nến (1 máu) bị kẻ địch đánh vỡ")
 	t.eq(b.hp[0], Defs.PLAYER_HP, "Nến đỡ đòn cho Triệu Hồi Sư")
 
-func test_root_link_breaks_as_a_pair(t) -> void:
-	var b := gb({"tiles": [{"cell": 10, "id": "root_link", "pair": 13}, {"cell": 13, "id": "root_link", "pair": 10}]})
+func test_ground_effects_have_no_hp(t) -> void:
+	# Holy Ground / Root Link etc. are ground effects: no HP, not a wall, attacks pass over
+	var b := gb({"tiles": [{"cell": 10, "id": "root_link", "pair": 13}, {"cell": 13, "id": "root_link", "pair": 10}, {"cell": 8, "id": "holy_ground"}]})
+	t.check(not b.is_wall(8) and not b.is_wall(10), "Đất Thánh, Mạch Rễ không phải tường")
+	t.eq(b.tile_hp(8), 0, "Đất Thánh không có máu")
 	b.debug_place(0, 14, "wolf")
+	b.debug_place(0, 12, "rat")
 	b.end_turn()
-	t.eq(b.tile_id(10), "", "đầu bị đánh vỡ")
-	t.eq(b.tile_id(13), "", "đầu kia mất theo")
+	t.eq(b.tile_id(10), "root_link", "Mạch Rễ không bị phá")
+	t.eq(b.tile_id(8), "holy_ground", "Đất Thánh không bị phá")
 
 func test_pillar_shields_unit(t) -> void:
 	var b := gb({"tiles": [{"cell": 12, "id": "pillar"}]})

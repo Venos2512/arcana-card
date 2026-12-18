@@ -357,9 +357,10 @@ func lane_open_ahead(side: int, c: int) -> bool:
 		r += fwd(side)
 	return true
 
-## A tile on a cell where nobody stands is a soft wall: attacks travelling down the lane stop there and hit it.
+## A physical tile (one with HP) on a cell where nobody stands is a soft wall: attacks travelling down the
+## lane stop there and hit it. Ground effects without HP never block.
 func is_wall(c: int) -> bool:
-	return tiles.has(c) and board[P][c] == 0 and board[E][c] == 0
+	return tiles.has(c) and Defs.tile_has_hp(tiles[c]["id"]) and board[P][c] == 0 and board[E][c] == 0
 
 ## First soft wall ahead of cell c, before any visible enemy; -1 if there is none.
 func wall_ahead(side: int, c: int) -> int:
@@ -383,7 +384,7 @@ func tile_hp(c: int) -> int:
 
 ## Damage a tile; at 0 HP it is destroyed (both ends of a Root Link go together).
 func _damage_tile(c: int, n: int, src: int, side: int) -> void:
-	if not tiles.has(c) or n <= 0:
+	if not tiles.has(c) or n <= 0 or not Defs.tile_has_hp(tiles[c]["id"]):
 		return
 	var left := tile_hp(c) - n
 	tiles[c]["hp"] = maxi(left, 0)
@@ -1906,9 +1907,9 @@ func cast_spell(cid: int, targets: Array, sacs: Array = []) -> Dictionary:
 				if b["alive"]:
 					_enter_cell(b)
 		"salt_ground":
-			_place_tile(targets[0], "holy_ground", -1)
+			_place_tile(targets[0], "holy_ground", 3)
 		"dig_grave":
-			_place_tile(targets[0], "grave", -1)
+			_place_tile(targets[0], "grave", 3)
 		"raise_pillar":
 			_place_tile(targets[0], "pillar", -1)
 		"fleeting_mark":
@@ -1917,7 +1918,7 @@ func cast_spell(cid: int, targets: Array, sacs: Array = []) -> Dictionary:
 				k["temp_mark"] = turn
 				_ev({"t": "temp_mark", "uid": k["uid"], "lane": k["lane"], "side": P})
 		"link_roots":
-			_make_pair(targets[0], targets[1], -1)
+			_make_pair(targets[0], targets[1], 3)
 			_ev({"t": "tile_new", "lane": targets[0], "id": "root_link", "tile": tiles[targets[0]].duplicate()})
 			_ev({"t": "tile_new", "lane": targets[1], "id": "root_link", "tile": tiles[targets[1]].duplicate()})
 		"bell_toll":

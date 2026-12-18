@@ -98,12 +98,13 @@ const NEW_CREATURES := ["ant", "moth", "root_worm", "toad", "goat", "black_cat",
 	"cave_bear", "flying_head", "river_serpent"]
 
 ## Ritual tiles (terrain). Act 1: Candle, Altar, Holy Ground, Pillar.
-## hp: every tile can be destroyed. A tile on an empty cell is a soft wall: it stops attacks that
-## travel down its lane and takes the damage (see battle_grid._attack).
+## hp: physical tiles (Candle, Altar, Pillar, Thorns) can be destroyed. Such a tile on an empty cell is a
+## soft wall: it stops attacks that travel down its lane and takes the damage (see battle_grid._attack).
+## Tiles without hp (Holy Ground, Grave, Darkness, Root Link, High Ground) are ground effects: attacks pass over them.
 const TILES := {
 	"candle": {"name": "Nến", "short": "Nến", "hp": 1, "text": "Sinh vật đứng kề (trên/dưới/trái/phải) được +1 công, cả hai phe. Sinh vật bước lên ô này làm nến tắt."},
 	"altar": {"name": "Bàn Thờ", "short": "Bàn Thờ", "hp": 3, "text": "Vật hiến tế đứng trên ô này cho 2 máu thay vì 1."},
-	"holy_ground": {"name": "Đất Thánh", "short": "Đất Thánh", "hp": 2, "text": "Kẻ địch không bước vào được ô này."},
+	"holy_ground": {"name": "Đất Thánh", "short": "Đất Thánh", "text": "Kẻ địch không bước vào được ô này."},
 	"pillar": {"name": "Cột Đá", "short": "Cột Đá", "hp": 3, "text": "Không ai đứng được. Chặn mọi đòn đánh đi qua, kể cả Bay."},
 }
 const TERRAIN_SETS := {0: ["candle", "altar", "holy_ground", "pillar"],
@@ -256,15 +257,15 @@ const SPELLS := {
 	"body_swap": {"name": "Thay Xác", "cost": 1, "target": "two_own", "rarity": "common", "numeral": "Ⅳ′",
 		"text": "Đổi chỗ hai sinh vật của bạn (không tính lượt di chuyển)."},
 	"salt_ground": {"name": "Rải Muối", "cost": 1, "target": "mid", "rarity": "rare", "numeral": "Ⅴ′",
-		"text": "Biến một ô hàng giữa thành Đất Thánh (2 máu, tồn tại đến khi bị phá)."},
+		"text": "Biến một ô hàng giữa thành Đất Thánh trong 3 lượt."},
 	"dig_grave": {"name": "Đào Huyệt", "cost": 1, "target": "empty", "rarity": "rare", "numeral": "Ⅵ′",
-		"text": "Đặt Huyệt Mộ (2 máu) lên một ô trống, tồn tại đến khi bị phá."},
+		"text": "Đặt Huyệt Mộ lên một ô trống trong 3 lượt."},
 	"raise_pillar": {"name": "Dựng Cột", "cost": 1, "target": "empty", "rarity": "rare", "numeral": "Ⅶ′",
 		"text": "Dựng Cột Đá (3 máu) lên một ô trống, tồn tại đến khi bị phá."},
 	"fleeting_mark": {"name": "Khắc Tạm", "cost": 1, "target": "own_unit", "rarity": "rare", "numeral": "Ⅷ′",
 		"text": "Một sinh vật của bạn có Dấu đến hết lượt (truyền được đặc tính khi bị hiến)."},
 	"link_roots": {"name": "Nối Mạch", "cost": 2, "target": "two_empty", "rarity": "ancient", "numeral": "Ⅸ′",
-		"text": "Nối hai ô trống thành cặp Mạch Rễ (mỗi đầu 2 máu), tồn tại đến khi bị phá."},
+		"text": "Nối hai ô trống thành cặp Mạch Rễ trong 3 lượt."},
 	"bell_toll": {"name": "Tiếng Chuông", "cost": 2, "target": "none", "rarity": "ancient", "numeral": "Ⅹ′",
 		"text": "Mọi kẻ địch ở hàng giữa bị Choáng."},
 }
@@ -276,11 +277,11 @@ static func is_spell(id: String) -> bool:
 # =============================================================== act 2-3 ritual tiles, bosses, roguelike run
 
 const TILES_MORE := {
-	"grave": {"name": "Huyệt Mộ", "short": "Huyệt Mộ", "hp": 2, "text": "Sinh vật chết ở đây (không tính hiến tế) để lại 1 Hồn 1/1 Bay cho phe của nó."},
-	"darkness": {"name": "Bóng Tối", "short": "Bóng Tối", "hp": 2, "text": "Sinh vật đứng đây không bị chọn làm mục tiêu (đòn đi xuyên qua), nhưng cũng không đánh được."},
-	"root_link": {"name": "Mạch Rễ", "short": "Mạch Rễ", "hp": 2, "text": "Cặp ô coi như kề nhau (hiến tế, di chuyển, Bầy Đàn...). Địch đứng lên một đầu là cắt mạch. Phá một đầu là mất cả cặp."},
+	"grave": {"name": "Huyệt Mộ", "short": "Huyệt Mộ", "text": "Sinh vật chết ở đây (không tính hiến tế) để lại 1 Hồn 1/1 Bay cho phe của nó."},
+	"darkness": {"name": "Bóng Tối", "short": "Bóng Tối", "text": "Sinh vật đứng đây không bị chọn làm mục tiêu (đòn đi xuyên qua), nhưng cũng không đánh được."},
+	"root_link": {"name": "Mạch Rễ", "short": "Mạch Rễ", "text": "Cặp ô coi như kề nhau (hiến tế, di chuyển, Bầy Đàn...). Địch đứng lên một đầu là cắt mạch."},
 	"thorns": {"name": "Bụi Gai", "short": "Bụi Gai", "hp": 2, "text": "Sinh vật bước vào (triệu hồi, di chuyển, tiến lên) mất 1 máu."},
-	"high_ground": {"name": "Gò Cao", "short": "Gò Cao", "hp": 3, "text": "Đứng đây đánh như Bay, nhưng mất Yểm Trợ và nhận thêm 1 sát thương mỗi đòn."},
+	"high_ground": {"name": "Gò Cao", "short": "Gò Cao", "text": "Đứng đây đánh như Bay, nhưng mất Yểm Trợ và nhận thêm 1 sát thương mỗi đòn."},
 }
 
 ## Bosses: the enemy summoner has a telegraphed skill (shown on your turn, fires on the enemy turn of the same round).
@@ -383,9 +384,13 @@ static func tile_def(id: String) -> Dictionary:
 		return TILES[id]
 	return TILES_MORE.get(id, {"name": id, "short": id, "text": ""})
 
-## Starting HP of a tile kind (2 if the kind has no explicit value).
+## Starting HP of a tile kind (0 = ground effect without HP).
 static func tile_max_hp(id: String) -> int:
-	return int(tile_def(id).get("hp", 2))
+	return int(tile_def(id).get("hp", 0))
+
+## Physical tiles have HP, block attacks as soft walls and can be destroyed.
+static func tile_has_hp(id: String) -> bool:
+	return tile_def(id).has("hp")
 
 static func creature(id: String) -> Dictionary:
 	return CREATURES[id]

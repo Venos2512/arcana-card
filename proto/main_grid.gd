@@ -320,17 +320,55 @@ func _map_view() -> Control:
 		root.add_child(_txt(run.note, 13, Color(0.7, 0.7, 0.75)))
 	var floors: Array = run.map[run.act]
 	var taken: Array = run.path[run.act] if run.act < run.path.size() else []
+	var avail: Array = run.available()
+	var act_edges: Array = run.edges[run.act] if run.act < run.edges.size() else []
+	# the map: connecting lines drawn behind the node rows (a MarginContainer stacks both)
+	var stack := MarginContainer.new()
+	root.add_child(stack)
+	var lines := Control.new()
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_child(lines)
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 18)
+	stack.add_child(rows)
+	var icons := {}
+	lines.draw.connect(func():
+		var origin := lines.get_global_rect().position
+		for f in act_edges.size():
+			for i in (act_edges[f] as Array).size():
+				for j in act_edges[f][i]:
+					var a: Control = icons.get("%d:%d" % [f, i])
+					var b: Control = icons.get("%d:%d" % [f + 1, j])
+					if a == null or b == null:
+						continue
+					var on_path: bool = f + 1 < taken.size() and taken[f] == i and taken[f + 1] == j
+					var next: bool = f == run.floor_i - 1 and f < taken.size() and taken[f] == i
+					var col := Color(0.55, 0.55, 0.6, 0.35)
+					var w := 2.0
+					if on_path:
+						col = Color(1, 0.82, 0.35, 0.95)
+						w = 4.0
+					elif next:
+						col = Color(0.45, 1.0, 0.6, 0.95)
+						w = 3.5
+					elif f < run.floor_i:
+						col = Color(0.5, 0.5, 0.55, 0.12)
+					lines.draw_line(a.get_global_rect().get_center() - origin, b.get_global_rect().get_center() - origin, col, w, true))
+	# containers settle over a few frames inside the dialog: redraw every frame while the map is open
+	var redraw := lines.queue_redraw
+	get_tree().process_frame.connect(redraw)
+	lines.tree_exiting.connect(func(): get_tree().process_frame.disconnect(redraw))
 	for f in range(floors.size() - 1, -1, -1):
 		var row := HBoxContainer.new()
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		row.add_theme_constant_override("separation", 40)
-		root.add_child(row)
+		rows.add_child(row)
 		var fl := _txt("%d" % (f + 1), 13, Color(0.5, 0.5, 0.55), true)
 		fl.custom_minimum_size = Vector2(24, 0)
 		row.add_child(fl)
 		for i in floors[f].size():
 			var k: String = floors[f][i]
-			var active: bool = f == run.floor_i
+			var active: bool = f == run.floor_i and i in avail
 			var sz := 58.0 if active else 44.0
 			var cell := VBoxContainer.new()
 			cell.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -338,6 +376,7 @@ func _map_view() -> Control:
 			var ic := _icon(NODE_ICON[k], NODE_COL[k], sz)
 			ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			cell.add_child(ic)
+			icons["%d:%d" % [f, i]] = ic
 			var cap: String = NODE_SHORT[k]
 			if k == "boss":
 				cap = Defs.BOSSES[Defs.ACTS[run.act]["boss"]]["name"]
@@ -349,15 +388,19 @@ func _map_view() -> Control:
 					ic.add_theme_stylebox_override("panel", _round(NODE_COL[k].darkened(0.35), Color(1, 0.85, 0.4), sz))
 			elif f > run.floor_i:
 				cell.modulate = Color(1, 1, 1, 0.6)
+			elif not active:
+				# on the current floor but not connected to where you are
+				cell.modulate = Color(1, 1, 1, 0.25)
+				ic.tooltip_text = "Không có đường từ nút bạn đang đứng."
 			else:
 				ic.tooltip_text = _node_tip(k)
 				_ignore_mouse(cell)
 				ic.mouse_filter = Control.MOUSE_FILTER_STOP
-				ic.gui_input.connect(_opt_input.bind(str(i)))
+				ic.gui_input.connect(_opt_input.bind(str(avail.find(i))))
 				ic.mouse_entered.connect(func(): ic.modulate = Color(1.35, 1.35, 1.35))
 				ic.mouse_exited.connect(func(): ic.modulate = Color.WHITE)
 			row.add_child(cell)
-	var hint := _txt("Nhấp một nút sáng ở tầng %d" % (run.floor_i + 1), 13, Color(1, 0.85, 0.5), false, HORIZONTAL_ALIGNMENT_CENTER)
+	var hint := _txt("Nhấp một nút sáng ở tầng %d (chỉ đi theo đường nối)" % (run.floor_i + 1), 13, Color(1, 0.85, 0.5), false, HORIZONTAL_ALIGNMENT_CENTER)
 	root.add_child(hint)
 	return root
 

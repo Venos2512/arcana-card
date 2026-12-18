@@ -61,6 +61,8 @@ var reward_cards: Array = []
 var last_coins := 0
 var note := ""                   # description of the latest result (for the UI)
 var path: Array = []             # path[act] = index of the node chosen on each floor (for drawing the map)
+## edges[act][floor][i] = indices of the nodes on floor+1 that node i leads to (StS-style branching paths).
+var edges: Array = []
 var _pre_battle := {}
 
 func start_rogue(sd: int, cdx) -> void:
@@ -84,6 +86,10 @@ func start_rogue(sd: int, cdx) -> void:
 	for a in Defs.ACTS.size():
 		map.append(_gen_act())
 		path.append([])
+	# paths are rolled after every map so the maps themselves stay the same for a given seed
+	edges = []
+	for a in map.size():
+		edges.append(_gen_edges(map[a]))
 	phase = "map"
 
 func _gen_act() -> Array:
@@ -104,22 +110,85 @@ func _gen_act() -> Array:
 	floors.append(["boss"])
 	return floors
 
-func choices() -> Array:
+## Connect each floor to the next without crossing lines: every node leads somewhere and
+## every node above can be reached. Some nodes branch to a neighbouring node as well.
+func _gen_edges(floors: Array) -> Array:
+	var out: Array = []
+	for f in floors.size():
+		var n: int = floors[f].size()
+		var per: Array = []
+		for i in n:
+			per.append([])
+		if f == floors.size() - 1:
+			out.append(per)
+			break
+		var m: int = floors[f + 1].size()
+		var pairs: Array = []
+		for i in n:
+			var j := clampi(roundi((i + 0.5) / n * m - 0.5), 0, m - 1)
+			pairs.append([i, j])
+		for i in n:
+			if m > 1 and rng.randf() < 0.5:
+				var j2: int = int(pairs[i][1]) + (-1 if rng.randf() < 0.5 else 1)
+				if j2 >= 0 and j2 < m and not _edge_crosses(pairs, i, j2) and not ([i, j2] in pairs):
+					pairs.append([i, j2])
+		for j in m:
+			var reached := false
+			for p in pairs:
+				if p[1] == j:
+					reached = true
+			if reached:
+				continue
+			var cands: Array = range(n)
+			cands.sort_custom(func(a, b): return absf((a + 0.5) / n - (j + 0.5) / m) < absf((b + 0.5) / n - (j + 0.5) / m))
+			var pick: int = cands[0]
+			for c in cands:
+				if not _edge_crosses(pairs, c, j):
+					pick = c
+					break
+			pairs.append([pick, j])
+		for p in pairs:
+			per[p[0]].append(p[1])
+		for i in n:
+			per[i].sort()
+		out.append(per)
+	return out
+
+static func _edge_crosses(pairs: Array, i: int, j: int) -> bool:
+	for p in pairs:
+		if (i < p[0] and j > p[1]) or (i > p[0] and j < p[1]):
+			return true
+	return false
+
+## Floor indices of the nodes you can pick now: any node on floor 1, afterwards only the nodes
+## connected to the node chosen on the previous floor.
+func available() -> Array:
 	if act >= map.size() or floor_i >= map[act].size():
 		return []
-	return map[act][floor_i]
+	if floor_i == 0 or act >= edges.size() or path[act].size() < floor_i:
+		return range(map[act][floor_i].size())
+	var prev: int = path[act][floor_i - 1]
+	return (edges[act][floor_i - 1][prev] as Array).duplicate()
+
+## Kinds of the nodes you can pick now (choose_node takes an index into this list).
+func choices() -> Array:
+	var out: Array = []
+	for fi in available():
+		out.append(map[act][floor_i][fi])
+	return out
 
 func floors_in_act() -> int:
 	return map[act].size() if act < map.size() else 0
 
 func choose_node(i: int) -> bool:
-	var ch := choices()
-	if phase != "map" or i < 0 or i >= ch.size():
+	var av := available()
+	if phase != "map" or i < 0 or i >= av.size():
 		return false
-	node = ch[i]
+	var fi: int = av[i]
+	node = map[act][floor_i][fi]
 	note = ""
 	if act < path.size():
-		path[act].append(i)
+		path[act].append(fi)
 	match node:
 		"battle", "elite", "boss":
 			phase = "battle"

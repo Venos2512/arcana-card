@@ -432,6 +432,51 @@ func test_rogue_start(t) -> void:
 	t.eq(b.hp[0], Defs.RUN_HP, "máu Triệu Hồi Sư theo ván")
 	t.eq(b.hp[1], Defs.ENEMY_HP_NORMAL, "địch trận thường 14 máu")
 
+func test_rogue_map_paths(t) -> void:
+	# every node leads somewhere, every node above is reachable, lines never cross (20 seeds)
+	var ok_out := true
+	var ok_in := true
+	var ok_cross := true
+	for sd in range(1, 21):
+		var run := R.new()
+		run.battle_script = G
+		run.start_rogue(sd, null)
+		for a in run.map.size():
+			var floors: Array = run.map[a]
+			for f in floors.size() - 1:
+				var pairs: Array = []
+				var reached := {}
+				for i in floors[f].size():
+					var outs: Array = run.edges[a][f][i]
+					if outs.is_empty():
+						ok_out = false
+					for j in outs:
+						reached[j] = true
+						pairs.append([i, j])
+				if reached.size() != floors[f + 1].size():
+					ok_in = false
+				for p in pairs:
+					for q in pairs:
+						if (p[0] < q[0] and p[1] > q[1]):
+							ok_cross = false
+	t.check(ok_out, "mọi nút đều có đường đi lên")
+	t.check(ok_in, "mọi nút tầng trên đều tới được")
+	t.check(ok_cross, "đường nối không cắt nhau")
+
+func test_rogue_map_follow_path(t) -> void:
+	var run := R.new()
+	run.battle_script = G
+	run.start_rogue(5, null)
+	t.eq(run.available().size(), run.map[0][0].size(), "tầng 1: chọn nút nào cũng được")
+	run.choose_node(0)
+	var first: int = run.path[0][0]
+	# skip the battle: go straight to the next floor
+	run.floor_i = 1
+	run.node = ""
+	run.phase = "map"
+	t.eq(run.available(), run.edges[0][0][first], "tầng 2: chỉ các nút nối với nút đã chọn")
+	t.check(not run.choose_node(run.available().size()), "không chọn được nút ngoài đường nối")
+
 func test_rogue_survival_rule(t) -> void:
 	restore_flags()
 	var run := R.new()

@@ -2,7 +2,7 @@ extends RefCounted
 ## State of a whole run (two battles): deck, kept traits, Ancient Coins, rewards.
 
 const Defs = preload("res://core/defs.gd")
-const Battle = preload("res://core/battle.gd")
+const Battle = preload("res://core/battle_grid.gd")
 var battle_script = Battle  # switch to battle_grid.gd for the grid board
 
 var seed_value := 1

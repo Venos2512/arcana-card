@@ -669,10 +669,6 @@ func _draw_pick(kind: String) -> void:
 		_view = {}
 		_say(r["reason"])
 
-func _switch_board() -> void:
-	if not busy:
-		get_tree().change_scene_to_file("res://proto/main.tscn")
-
 func _label(t: String, fsize: int, col: Color) -> Label:
 	var l := Label.new()
 	l.text = t

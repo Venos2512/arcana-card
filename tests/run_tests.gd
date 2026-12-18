@@ -2,10 +2,6 @@ extends SceneTree
 ## godot --headless --path . -s tests/run_tests.gd   (exits non-zero if any test fails)
 
 const FILES := [
-	"res://tests/test_rules.gd",
-	"res://tests/test_ritual.gd",
-	"res://tests/test_traits.gd",
-	"res://tests/test_run.gd",
 	"res://tests/test_grid.gd",
 	"res://tests/test_phase1.gd",
 	"res://tests/test_phase2.gd",

@@ -335,11 +335,12 @@ func style_of(u: Dictionary) -> String:
 	return STYLE.get(u["id"], "")
 
 ## Nearest enemy ahead of cell c in the same lane (from side's point of view), or {}.
+## The search stops at a soft wall (a tile nobody stands on).
 func first_enemy_ahead(side: int, c: int) -> Dictionary:
 	var opp := 1 - side
 	var r := row_of(c) + fwd(side)
 	while r >= 0 and r < ROWS:
-		if tile_id(cell_of(r, lane_of(c))) == "pillar":
+		if is_wall(cell_of(r, lane_of(c))):
 			return {}
 		var uid: int = board[opp][cell_of(r, lane_of(c))]
 		if uid != 0 and not hidden(units[uid]):
@@ -347,14 +348,60 @@ func first_enemy_ahead(side: int, c: int) -> Dictionary:
 		r += fwd(side)
 	return {}
 
-## No Pillar stands between cell c and the opposing summoner.
+## No soft wall stands between cell c and the opposing summoner.
 func lane_open_ahead(side: int, c: int) -> bool:
 	var r := row_of(c) + fwd(side)
 	while r >= 0 and r < ROWS:
-		if tile_id(cell_of(r, lane_of(c))) == "pillar":
+		if is_wall(cell_of(r, lane_of(c))):
 			return false
 		r += fwd(side)
 	return true
+
+## A tile on a cell where nobody stands is a soft wall: attacks travelling down the lane stop there and hit it.
+func is_wall(c: int) -> bool:
+	return tiles.has(c) and board[P][c] == 0 and board[E][c] == 0
+
+## First soft wall ahead of cell c, before any visible enemy; -1 if there is none.
+func wall_ahead(side: int, c: int) -> int:
+	var opp := 1 - side
+	var r := row_of(c) + fwd(side)
+	while r >= 0 and r < ROWS:
+		var cc := cell_of(r, lane_of(c))
+		if is_wall(cc):
+			return cc
+		var uid: int = board[opp][cc]
+		if uid != 0 and not hidden(units[uid]):
+			return -1
+		r += fwd(side)
+	return -1
+
+## Current HP of the tile on cell c (tiles created without an "hp" field start at full HP).
+func tile_hp(c: int) -> int:
+	if not tiles.has(c):
+		return 0
+	return int(tiles[c].get("hp", Defs.tile_max_hp(tiles[c]["id"])))
+
+## Damage a tile; at 0 HP it is destroyed (both ends of a Root Link go together).
+func _damage_tile(c: int, n: int, src: int, side: int) -> void:
+	if not tiles.has(c) or n <= 0:
+		return
+	var left := tile_hp(c) - n
+	tiles[c]["hp"] = maxi(left, 0)
+	_ev({"t": "tile_damage", "lane": c, "id": tiles[c]["id"], "amount": n, "hp": maxi(left, 0), "src": src, "side": side})
+	if left <= 0:
+		_destroy_tile(c)
+
+func _destroy_tile(c: int) -> void:
+	var ends := [c]
+	if tiles[c].has("pair"):
+		var o: int = tiles[c]["pair"]
+		if tiles.has(o) and int(tiles[o].get("pair", -1)) == c:
+			ends.append(o)
+	for e in ends:
+		_ev({"t": "tile_destroyed", "lane": e, "id": tiles[e]["id"]})
+		tiles.erase(e)
+		if root_warn == e:
+			root_warn = -1
 
 ## The side's front creature in the lane (closest to the enemy).
 func front_unit(side: int, lane: int) -> Dictionary:
@@ -906,6 +953,15 @@ func _attack(u: Dictionary) -> void:
 	if not t.is_empty() and absi(row_of(t["lane"]) - row_of(u["lane"])) > RANGE:
 		return  # the enemy is out of range
 	if t.is_empty():
+		# Soft wall: a tile nobody stands on stops the attack and takes the damage (both sides)
+		var w := wall_ahead(side, u["lane"])
+		if w >= 0:
+			if absi(row_of(w) - row_of(u["lane"])) <= RANGE:
+				_ev({"t": "attack", "uid": u["uid"], "lane": u["lane"], "side": side, "target": "tile", "target_uid": 0, "target_cell": w, "support": support_bonus(u)})
+				_damage_tile(w, power(u), u["uid"], side)
+			elif row_of(u["lane"]) == MID or style_of(u) == "flying":
+				_ev({"t": "attack_walled", "uid": u["uid"], "lane": u["lane"], "side": side})
+			return
 		# Close in: only from the middle row (or Flying) can you reach the summoner
 		var at_mid := row_of(u["lane"]) == MID
 		if not at_mid and style_of(u) != "flying":
@@ -1850,18 +1906,18 @@ func cast_spell(cid: int, targets: Array, sacs: Array = []) -> Dictionary:
 				if b["alive"]:
 					_enter_cell(b)
 		"salt_ground":
-			_place_tile(targets[0], "holy_ground", 3)
+			_place_tile(targets[0], "holy_ground", -1)
 		"dig_grave":
-			_place_tile(targets[0], "grave", 3)
+			_place_tile(targets[0], "grave", -1)
 		"raise_pillar":
-			_place_tile(targets[0], "pillar", 2)
+			_place_tile(targets[0], "pillar", -1)
 		"fleeting_mark":
 			var k := unit_at(P, targets[0])
 			if not k.is_empty():
 				k["temp_mark"] = turn
 				_ev({"t": "temp_mark", "uid": k["uid"], "lane": k["lane"], "side": P})
 		"link_roots":
-			_make_pair(targets[0], targets[1], 3)
+			_make_pair(targets[0], targets[1], -1)
 			_ev({"t": "tile_new", "lane": targets[0], "id": "root_link", "tile": tiles[targets[0]].duplicate()})
 			_ev({"t": "tile_new", "lane": targets[1], "id": "root_link", "tile": tiles[targets[1]].duplicate()})
 		"bell_toll":
@@ -2014,6 +2070,12 @@ func preview() -> Dictionary:
 			"damage":
 				if e["kind"] == "strike" and not cur.is_empty():
 					cur["dmg"] += e["amount"]
+			"tile_damage":
+				if not cur.is_empty():
+					cur["dmg"] += e["amount"]
+			"tile_destroyed":
+				if not cur.is_empty():
+					cur["kill"] = true
 			"death":
 				if e["cause"] == "combat" and not cur.is_empty():
 					cur["kill"] = true

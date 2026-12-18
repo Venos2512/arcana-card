@@ -56,7 +56,8 @@ func test_candle_buffs_adjacent(t) -> void:
 	t.eq(b.hp[1], 6, "đánh thẳng 4")
 
 func test_candle_buffs_enemy_too(t) -> void:
-	var b := gb({"tiles": [{"cell": 12, "id": "candle"}]})
+	# Candle in the next lane (cell 9): adjacent to the enemy but not a wall in its lane
+	var b := gb({"tiles": [{"cell": 9, "id": "candle"}]})
 	b.debug_place(1, 8, "bone_thrall")
 	b.end_turn()
 	t.eq(b.hp[0], Defs.PLAYER_HP - 2, "Nô Lệ Xương kề Nến đánh 1 + 1")
@@ -83,10 +84,56 @@ func test_holy_ground_blocks_enemy(t) -> void:
 func test_pillar_blocks(t) -> void:
 	var b := gb({"tiles": [{"cell": 5, "id": "pillar"}]})
 	t.check(not b.is_empty_cell(5), "Cột Đá không đứng được")
-	b.debug_place(0, 9, "wolf")
 	b.debug_place(0, 17, "bat")
 	b.end_turn()
-	t.eq(b.hp[1], 10, "Cột Đá chặn cả đòn thẳng lẫn Bay")
+	t.eq(b.hp[1], 10, "Cột Đá chặn cả đòn Bay")
+	t.eq(b.tile_hp(5), 3, "ngoài tầm: Cột Đá không mất máu")
+
+# ---------------------------------------------------------------- terrain HP (soft walls)
+
+func test_wolf_breaks_pillar(t) -> void:
+	var b := gb({"tiles": [{"cell": 5, "id": "pillar"}]})
+	b.debug_place(0, 9, "wolf")
+	var evs: Array = b.end_turn()
+	var hit := false
+	var gone := false
+	for e in evs:
+		if e["t"] == "tile_damage" and e["lane"] == 5:
+			hit = true
+		if e["t"] == "tile_destroyed" and e["lane"] == 5:
+			gone = true
+	t.check(hit and gone, "Sói (3 công) đánh vỡ Cột Đá (3 máu)")
+	t.eq(b.tile_id(5), "", "Cột Đá đã vỡ")
+	t.eq(b.hp[1], 10, "đòn trúng Cột Đá, không trúng Triệu Hồi Sư")
+
+func test_tile_on_empty_cell_is_soft_wall(t) -> void:
+	var b := gb({"tiles": [{"cell": 8, "id": "altar"}]})
+	b.debug_place(0, 12, "rat")
+	b.end_turn()
+	t.eq(b.tile_hp(8), 2, "Chuột đánh Bàn Thờ trống: 3 -> 2")
+	t.eq(b.hp[1], 10, "Bàn Thờ chặn đòn")
+
+func test_tile_under_unit_is_not_a_wall(t) -> void:
+	var b := gb({"tiles": [{"cell": 12, "id": "altar"}]})
+	var r := b.debug_place(0, 12, "turtle")
+	b.debug_place(1, 8, "bone_thrall")
+	b.end_turn()
+	t.eq(b.tile_hp(12), 3, "có sinh vật đứng trên: không phải tường")
+	t.check(not b.unit(r["uid"])["shield"], "đòn trúng Rùa đứng trên Bàn Thờ")
+
+func test_enemy_breaks_candle_wall(t) -> void:
+	var b := gb({"tiles": [{"cell": 12, "id": "candle"}]})
+	b.debug_place(1, 8, "bone_thrall")
+	b.end_turn()
+	t.eq(b.tile_id(12), "", "Nến (1 máu) bị kẻ địch đánh vỡ")
+	t.eq(b.hp[0], Defs.PLAYER_HP, "Nến đỡ đòn cho Triệu Hồi Sư")
+
+func test_root_link_breaks_as_a_pair(t) -> void:
+	var b := gb({"tiles": [{"cell": 10, "id": "root_link", "pair": 13}, {"cell": 13, "id": "root_link", "pair": 10}]})
+	b.debug_place(0, 14, "wolf")
+	b.end_turn()
+	t.eq(b.tile_id(10), "", "đầu bị đánh vỡ")
+	t.eq(b.tile_id(13), "", "đầu kia mất theo")
 
 func test_pillar_shields_unit(t) -> void:
 	var b := gb({"tiles": [{"cell": 12, "id": "pillar"}]})

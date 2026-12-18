@@ -33,7 +33,7 @@ const C_DIM := Color(0.35, 0.35, 0.38)
 
 signal modal_done
 
-const HELP := "[b]Sân 4×5[/b]\n• Hiến tế phải đứng ở ô triệu hồi hoặc kề nó (trên/dưới/trái/phải). Chỉ triệu hồi vào 2 hàng của bạn.\n• Mỗi làn chỉ quân ĐỨNG ĐẦU đánh; nó trúng kẻ địch gần nhất phía trước, [b]tầm tối đa 2 hàng[/b]. Bay: đánh từ hàng nào cũng được. Xuyên: trúng thêm kẻ ngay sau.\n• Làn trống: quân ở HÀNG GIỮA đánh Triệu Hồi Sư đủ sát thương; Bay ở hàng khác chỉ gây 1. Địch cũng vậy.\n• Địch vào ở hậu trận, mỗi lượt tiến 1 hàng tới hàng giữa.\n• Di chuyển 1 lần/lượt sang ô kề trống (hàng giữa và 2 hàng của bạn); thẻ vừa triệu hồi chưa đi được.\n• [color=#f77]Vết Máu[/color]: ô có vật hiến tế để lại Vết Máu. Sinh vật của bạn vào ô đó (triệu hồi hoặc di chuyển) hút nó: +1 ♥ vĩnh viễn.\n• [color=#9cf]Yểm Trợ[/color]: có đồng minh đứng ngay phía sau cùng làn thì đòn đánh +1 (⚔ 2+1). Địch cũng vậy.\n• Địch vào 2 quân mỗi 3 lượt.\n• [color=#fc6]Ô nghi lễ[/color]: Nến (kề bên +1 công, cả hai phe; bước lên thì tắt) · Bàn Thờ (hiến tế trên ô cho 2 máu) · Đất Thánh (địch không vào) · Cột Đá (không ai đứng, chặn mọi đòn).\n• [color=#d8f]Huyết Giá[/color] (huy hiệu tím ♥N): thẻ trả bằng máu Triệu Hồi Sư thay vì hiến tế.\n• [color=#8df]Rút bài[/color]: đầu trận 4 thẻ; mỗi lượt chọn RÚT BÀI hoặc LẤY TÍN ĐỒ (bộ Tín Đồ chỉ có 8 thẻ mỗi trận) (nhấp một trong hai bộ bài cạnh tay bài).\n• [color=#f6a]Đột biến / tiến hoá[/color] giữ vĩnh viễn kèm khế ước: Giá Máu (+1 máu hiến tế), Giá Xác (-1/-1), Giá Nghi Lễ (đúng điều kiện, thiếu thì +2). Đặc tính thừa hưởng chỉ giữ nếu sinh vật sống tới cuối trận.\n• [color=#9f9]Thẻ phép[/color]: nhấp thẻ → chọn mục tiêu → (nếu có giá) chọn vật hiến tế kề mục tiêu đầu.\n\n[b]Cách chơi (prototype)[/b]\n• Nhấp thẻ → nhấp đủ N sinh vật của bạn để hiến tế → nhấp ô viền xanh.\n• Sinh vật vừa triệu hồi hiến tế được ngay.\n• Nhấp sinh vật của bạn → ô kề trống: di chuyển (1 lần/lượt).\n• Space: kết thúc lượt · Esc/chuột phải: huỷ.\n• Rê chuột lên khối để xem luật đầy đủ.\n• Dòng '→' trong khối = dự báo đòn đánh khi kết thúc lượt.\n[color=#888]Số liệu: core/defs.gd · Luật: core/battle.gd[/color]"
+const HELP := "[b]Sân 4×5[/b]\n• Hiến tế phải đứng ở ô triệu hồi hoặc kề nó (trên/dưới/trái/phải). Chỉ triệu hồi vào 2 hàng của bạn.\n• Mỗi làn chỉ quân ĐỨNG ĐẦU đánh; nó trúng kẻ địch gần nhất phía trước, [b]tầm tối đa 2 hàng[/b]. Bay: đánh từ hàng nào cũng được. Xuyên: trúng thêm kẻ ngay sau.\n• Làn trống: quân ở HÀNG GIỮA đánh Triệu Hồi Sư đủ sát thương; Bay ở hàng khác chỉ gây 1. Địch cũng vậy.\n• Địch vào ở hậu trận, mỗi lượt tiến 1 hàng tới hàng giữa.\n• Di chuyển 1 lần/lượt sang ô kề trống (hàng giữa và 2 hàng của bạn); thẻ vừa triệu hồi chưa đi được.\n• [color=#f77]Vết Máu[/color]: ô có vật hiến tế để lại Vết Máu. Sinh vật của bạn vào ô đó (triệu hồi hoặc di chuyển) hút nó: +1 ♥ vĩnh viễn.\n• [color=#9cf]Yểm Trợ[/color]: có đồng minh đứng ngay phía sau cùng làn thì đòn đánh +1 (⚔ 2+1). Địch cũng vậy.\n• Địch vào 2 quân mỗi 3 lượt.\n• [color=#fc6]Ô nghi lễ[/color]: Nến (kề bên +1 công, cả hai phe; bước lên thì tắt) · Bàn Thờ (hiến tế trên ô cho 2 máu) · Đất Thánh (địch không vào) · Cột Đá (không ai đứng).\n• [color=#fc6]Địa hình có máu[/color] (♥ trên ô): ô địa hình không có ai đứng là tường mềm, chặn đòn đánh trong làn (cả hai phe) và nhận sát thương. Hết máu thì vỡ. Địa hình tạo bằng phép tồn tại đến khi bị phá.\n• [color=#d8f]Huyết Giá[/color] (huy hiệu tím ♥N): thẻ trả bằng máu Triệu Hồi Sư thay vì hiến tế.\n• [color=#8df]Rút bài[/color]: đầu trận 4 thẻ; mỗi lượt chọn RÚT BÀI hoặc LẤY TÍN ĐỒ (bộ Tín Đồ chỉ có 8 thẻ mỗi trận) (nhấp một trong hai bộ bài cạnh tay bài).\n• [color=#f6a]Đột biến / tiến hoá[/color] giữ vĩnh viễn kèm khế ước: Giá Máu (+1 máu hiến tế), Giá Xác (-1/-1), Giá Nghi Lễ (đúng điều kiện, thiếu thì +2). Đặc tính thừa hưởng chỉ giữ nếu sinh vật sống tới cuối trận.\n• [color=#9f9]Thẻ phép[/color]: nhấp thẻ → chọn mục tiêu → (nếu có giá) chọn vật hiến tế kề mục tiêu đầu.\n\n[b]Cách chơi (prototype)[/b]\n• Nhấp thẻ → nhấp đủ N sinh vật của bạn để hiến tế → nhấp ô viền xanh.\n• Sinh vật vừa triệu hồi hiến tế được ngay.\n• Nhấp sinh vật của bạn → ô kề trống: di chuyển (1 lần/lượt).\n• Space: kết thúc lượt · Esc/chuột phải: huỷ.\n• Rê chuột lên khối để xem luật đầy đủ.\n• Dòng '→' trong khối = dự báo đòn đánh khi kết thúc lượt.\n[color=#888]Số liệu: core/defs.gd · Luật: core/battle.gd[/color]"
 
 var run: RunState
 var battle: Battle
@@ -1072,6 +1072,7 @@ func _refresh() -> void:
 					tile_text += " → L%d" % (int(td["pair"]) % LANES + 1)
 				if td.has("ttl"):
 					tile_text += "  ·%d" % int(td["ttl"])
+				tile_text += "  ♥%d" % int(td.get("hp", Defs.tile_max_hp(tid)))
 				if bw == 1:
 					border = empty_bg.lightened(0.35)
 			if _v_mark(c):
@@ -1242,6 +1243,8 @@ func _strike_text(s: Dictionary, side: int) -> String:
 		return "→ %s -%d" % ["Địch" if side == Battle.P else "Bạn", s["dmg"]]
 	if s["target"] == "unit":
 		return "→ -%d%s" % [s["dmg"], " (giết)" if s["kill"] else ""]
+	if s["target"] == "tile":
+		return "→ địa hình -%d%s" % [s["dmg"], " (vỡ)" if s["kill"] else ""]
 	return ""
 
 func _card_text(c: Dictionary) -> String:
@@ -1308,7 +1311,9 @@ func _on_cell_hover(c: int) -> void:
 	var tile_t := ""
 	if tid != "":
 		var tdef := Defs.tile_def(tid)
-		tile_t = "[color=#fc6][b]%s[/b]%s: %s[/color]" % [tdef["name"], " (đã tắt)" if tid == "candle" and not battle.is_lit_candle(c) else "", tdef["text"]]
+		tile_t = "[color=#fc6][b]%s[/b]%s (♥ %d/%d): %s[/color]" % [tdef["name"], " (đã tắt)" if tid == "candle" and not battle.is_lit_candle(c) else "", battle.tile_hp(c), Defs.tile_max_hp(tid), tdef["text"]]
+		if battle.is_wall(c):
+			tile_t += "\n[color=#ca8]Tường mềm: ô trống nên chặn đòn đánh trong làn và nhận sát thương. Hết máu thì vỡ.[/color]"
 	if battle.flood_row == c / LANES:
 		tile_t += ("\n" if tile_t != "" else "") + "[color=#8cf]Nước ngập: sinh vật ở hàng này mất 1 máu đầu lượt phe nó.[/color]"
 	if u.is_empty():
@@ -2076,6 +2081,23 @@ func _play(e: Dictionary) -> void:
 			if _view.has("tiles"):
 				_view["tiles"].erase(e["lane"])
 			_refresh()
+		"tile_damage":
+			if _view.has("tiles") and _view["tiles"].has(e["lane"]):
+				_view["tiles"][e["lane"]]["hp"] = e["hp"]
+			_refresh()
+			var tc := _cell(0, e["lane"])
+			_float(tc, "-%d" % e["amount"], Color(1, 0.8, 0.45), 24)
+			_flash(tc, Color(1.7, 1.4, 0.9))
+			await _shake(tc, 5.0)
+		"tile_destroyed":
+			var dc := _cell(0, e["lane"])
+			_float(dc, "%s vỡ!" % Defs.tile_def(e["id"])["name"], Color(1, 0.6, 0.35), 20)
+			await _vanish(dc)
+			if _view.has("tiles"):
+				_view["tiles"].erase(e["lane"])
+			_refresh()
+			dc.modulate = Color.WHITE
+			dc.scale = Vector2.ONE
 		"pillar_grow":
 			if not _view.has("tiles"):
 				_view["tiles"] = {}
@@ -2413,6 +2435,10 @@ func _describe(e: Dictionary) -> String:
 			return "%s bị choáng, bỏ lượt đánh" % _uname(e["uid"])
 		"attack_walled":
 			return "%s bị Cột Đá chặn đòn" % _uname(e["uid"])
+		"tile_damage":
+			return "  [color=#fc6]%s ở %s -%d → còn %d[/color]" % [Defs.tile_def(e["id"])["name"], _cell_name(e["lane"]), e["amount"], e["hp"]]
+		"tile_destroyed":
+			return "  [color=#f96]%s ở %s bị phá huỷ[/color]" % [Defs.tile_def(e["id"])["name"], _cell_name(e["lane"])]
 		"candle_out":
 			return "  [color=#fc6]Nến ở %s tắt[/color]" % _cell_name(e["lane"])
 		"redirect":

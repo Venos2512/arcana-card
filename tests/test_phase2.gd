@@ -183,16 +183,17 @@ func test_spell_bell(t) -> void:
 	t.check(b.cast_spell(c["cid"], [], [a["uid"], a2["uid"]])["ok"], "Tiếng Chuông tung được")
 	t.check(e1["stun"] and e2["stun"], "mọi địch ở hàng giữa bị choáng")
 
-func test_spell_pillar_expires(t) -> void:
+func test_spell_pillar_is_permanent(t) -> void:
 	var b := gb()
 	var a := b.debug_place(0, 17, "acolyte")
 	var c := b.debug_card("raise_pillar")
 	t.check(b.cast_spell(c["cid"], [13], [a["uid"]])["ok"], "Dựng Cột")
 	t.eq(b.tile_id(13), "pillar", "có Cột Đá")
+	t.eq(b.tile_hp(13), 3, "Cột Đá 3 máu")
 	b.end_turn()
-	t.eq(b.tile_id(13), "pillar", "còn 1 lượt")
 	b.end_turn()
-	t.eq(b.tile_id(13), "", "hết hạn sau 2 lượt")
+	b.end_turn()
+	t.eq(b.tile_id(13), "pillar", "không hết hạn: tồn tại đến khi bị phá")
 
 func test_spell_root_link(t) -> void:
 	var b := gb()

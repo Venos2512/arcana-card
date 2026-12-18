@@ -1,0 +1,6 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://cxmbgykuypi8p"]
+
+[resource]
+resource_name = "cell_mid"
+albedo_color = Color(0.3, 0.26, 0.38, 1)
+roughness = 0.7

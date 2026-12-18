@@ -1,0 +1,10 @@
+[gd_resource type="Environment" format=3 uid="uid://6vqbdgqrmh4a"]
+
+[resource]
+background_mode = 1
+background_color = Color(0.02, 0.015, 0.02, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.35, 0.3, 0.28, 1)
+ambient_light_energy = 0.35
+tonemap_mode = 2
+glow_enabled = true

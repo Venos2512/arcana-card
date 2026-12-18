@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://c3p5p0fov3oqc"]
+
+[resource]
+resource_name = "wax"
+albedo_color = Color(0.93, 0.86, 0.66, 1)
+roughness = 0.6
+emission_enabled = true
+emission = Color(0.93, 0.86, 0.66, 1)
+emission_energy_multiplier = 0.6

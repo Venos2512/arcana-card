@@ -1,0 +1,6 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://md73efqe041p"]
+
+[resource]
+resource_name = "card_back"
+albedo_color = Color(0.3, 0.18, 0.1, 1)
+roughness = 0.6

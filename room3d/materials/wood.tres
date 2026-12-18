@@ -1,0 +1,6 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://o8tt1b5e4dyl"]
+
+[resource]
+resource_name = "wood"
+albedo_color = Color(0.32, 0.2, 0.12, 1)
+roughness = 0.8

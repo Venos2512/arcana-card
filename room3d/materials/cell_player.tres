@@ -1,0 +1,6 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://bi6rxrac22e18"]
+
+[resource]
+resource_name = "cell_player"
+albedo_color = Color(0.2, 0.33, 0.52, 1)
+roughness = 0.7

@@ -1,0 +1,6 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://b805rb1gfr105"]
+
+[resource]
+resource_name = "organic"
+albedo_color = Color(0.22, 0.25, 0.12, 1)
+roughness = 0.9

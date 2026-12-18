@@ -27,6 +27,18 @@ var _hl_mats := {}
 var _mat_cache := {}
 var _hover_key := ""
 
+## Camera angles: [name, position, look-at point, fov]. Buttons at the bottom right, keys 1/2/3.
+const CAM_VIEWS := [
+	["Ngồi bàn", Vector3(0, 3.6, 5.0), Vector3(0, 1.0, -1.6), 55.0],
+	["Từ trên", Vector3(0, 9.3, -0.55), Vector3(0, 1.0, -1.25), 55.0],
+	["Cận cảnh", Vector3(0, 4.4, 2.5), Vector3(0, 1.0, -1.45), 56.0],
+]
+var cam_view := 0
+## Cameras above this height look through the ceiling: the roof is hidden while they are active.
+const ROOF_Y := 4.6
+var cam_buttons: Array = []
+var _cam_tw: Tween
+
 # ------------------------------------------------------------------ HUD (replaces the 2D board UI)
 
 func _build_ui() -> void:
@@ -72,6 +84,19 @@ func _build_ui() -> void:
 	end_btn.custom_minimum_size = Vector2(220, 44)
 	end_btn.position = Vector2(1280 - 230, 720 - 54)
 	add_child(end_btn)
+	# camera angle buttons (above End Turn)
+	var camrow := HBoxContainer.new()
+	camrow.add_theme_constant_override("separation", 4)
+	camrow.position = Vector2(1280 - 410, 720 - 100)
+	add_child(camrow)
+	camrow.add_child(_label("Góc nhìn:", 13, Color(0.8, 0.8, 0.8)))
+	for i in CAM_VIEWS.size():
+		var cb := _button("%d · %s" % [i + 1, CAM_VIEWS[i][0]], set_cam_view.bind(i))
+		cb.toggle_mode = true
+		cb.custom_minimum_size = Vector2(0, 34)
+		camrow.add_child(cb)
+		cam_buttons.append(cb)
+	_mark_cam_buttons()
 	# right column: buttons, prompt, details, log (kept above the decks on the table)
 	var right := PanelContainer.new()
 	right.add_theme_stylebox_override("panel", panel_sb)
@@ -149,6 +174,49 @@ func _build_ui() -> void:
 
 func _toggle_log() -> void:
 	log_l.visible = not log_l.visible
+
+# ------------------------------------------------------------------ camera angles
+
+## Move the camera smoothly to angle i (0 = seated, 1 = top-down, 2 = close-up).
+func set_cam_view(i: int, instant := false) -> void:
+	cam_view = clampi(i, 0, CAM_VIEWS.size() - 1)
+	_mark_cam_buttons()
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var v: Array = CAM_VIEWS[cam_view]
+	var to := Transform3D(Basis.IDENTITY, v[1]).looking_at(v[2], Vector3.UP)
+	if _cam_tw and _cam_tw.is_valid():
+		_cam_tw.kill()
+	if instant:
+		cam.global_transform = to
+		cam.fov = v[3]
+		_set_roof(v[1].y < ROOF_Y)
+		return
+	if v[1].y < ROOF_Y:
+		_set_roof(true)
+	var from := cam.global_transform
+	var fov0 := cam.fov
+	_cam_tw = create_tween()
+	_cam_tw.tween_method(func(t: float):
+		cam.global_transform = from.interpolate_with(to, t)
+		cam.fov = lerpf(fov0, v[3], t), 0.0, 1.0, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	if v[1].y >= ROOF_Y:
+		_set_roof(false)
+
+## Top-down view looks from above the ceiling: hide the ceiling, beams and hanging roots while it is active.
+func _set_roof(on: bool) -> void:
+	for path in ["Props/Architecture/Ceiling", "Props/Architecture/Beam_1", "Props/Architecture/Beam_2"]:
+		if room.has_node(path):
+			(room.get_node(path) as Node3D).visible = on
+	if room.has_node("Props/Roots"):
+		for n in room.get_node("Props/Roots").get_children():
+			if n.name.begins_with("Root_Hanging"):
+				(n as Node3D).visible = on
+
+func _mark_cam_buttons() -> void:
+	for i in cam_buttons.size():
+		(cam_buttons[i] as Button).set_pressed_no_signal(i == cam_view)
 
 ## Collect the board placeholders of the room and give them click colliders.
 func _setup_room() -> void:
@@ -519,6 +587,10 @@ func _pick(pos: Vector2) -> Dictionary:
 	return (hit["collider"] as Node).get_meta("pick", {})
 
 func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and not modal.visible and e.keycode in [KEY_1, KEY_2, KEY_3]:
+		set_cam_view(int(e.keycode - KEY_1))
+		get_viewport().set_input_as_handled()
+		return
 	if battle == null or modal.visible:
 		return
 	if e is InputEventMouseMotion:

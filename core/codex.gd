@@ -1,5 +1,5 @@
 extends RefCounted
-## Cổ thư: sổ ghi chép bền vững giữa các lần chơi. Đường dẫn được tiêm vào để test không đụng save thật.
+## Codex: a persistent record across runs. The path is injected so tests never touch the real save.
 
 const Defs = preload("res://core/defs.gd")
 const DEFAULT_PATH := "user://cothu.json"
@@ -45,7 +45,7 @@ func save_file() -> bool:
 func has(kind: String, id: String) -> bool:
 	return data.has(kind) and id in data[kind]
 
-## Trả về true nếu là mục mới (và đã lưu xuống đĩa).
+## Returns true if the entry is new (and has been saved to disk).
 func record(kind: String, id: String) -> bool:
 	if not data.has(kind):
 		data[kind] = []

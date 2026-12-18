@@ -1,6 +1,6 @@
 extends Node
-## Chạy bộ test như tests/run_tests.gd nhưng dưới dạng scene (dùng khi không có dòng lệnh, ví dụ Xogot trên iPad).
-## Mở tests/run_tests_scene.tscn và chạy (F6). Kết quả in ra Output.
+## Runs the tests like tests/run_tests.gd, but as a scene (for when there is no command line, e.g. Xogot on iPad).
+## Open tests/run_tests_scene.tscn and run it (F6). Results are printed to Output.
 
 const Runner = preload("res://tests/run_tests.gd")
 

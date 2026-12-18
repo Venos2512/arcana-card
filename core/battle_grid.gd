@@ -1,18 +1,18 @@
 extends RefCounted
-## Luật trận trên sân 4 làn x 5 hàng. Cùng API với battle.gd, nhưng mọi "lane" của đơn vị/sự kiện
-## là CHỈ SỐ Ô 0..19 = hàng*4 + làn. Hàng 0 hậu địch, 1 tiền địch, 2 giữa (chung), 3 tiền bạn, 4 hậu bạn.
-## Hàng chờ (queue) vẫn dùng làn 0..3.
+## Battle rules on a 4-lane x 5-row board. Same API as battle.gd, but every unit/event "lane"
+## is a CELL INDEX 0..19 = row*4 + lane. Row 0 enemy back, 1 enemy front, 2 middle (shared), 3 your front, 4 your back.
+## The queue still uses lanes 0..3.
 ##
-## Khác bản 4 làn:
-## - Hiến tế phải đứng ở ô triệu hồi hoặc kề nó (trên/dưới/trái/phải). Chỉ triệu hồi vào hàng 3-4.
-## - Mỗi làn chỉ sinh vật ĐỨNG ĐẦU của mỗi phe đánh (trừ kiểu Bay); đòn trúng kẻ địch gần nhất phía trước.
-## - Kiểu đánh: Bay (đánh từ bất kỳ hàng nào), Xuyên (trúng thêm kẻ địch ngay sau mục tiêu).
-## - Áp sát: làn trống phía trước thì chỉ sinh vật ở HÀNG GIỮA (hoặc kiểu Bay) mới đánh được Triệu Hồi Sư.
-## - Địch vào ở hậu trận, mỗi lượt tiến 1 hàng nếu ô trước trống, tối đa tới hàng giữa.
-## - Di chuyển (1 lần/lượt): sang ô kề trống trong hàng 2-4. Thẻ vừa triệu hồi chưa đi được lượt đó.
-## - Vết Máu: ô có vật hiến tế để lại Vết Máu. Sinh vật của bạn vào ô đó (triệu hồi, sinh ra, di chuyển)
-##   hút Vết Máu, +1 máu tối đa vĩnh viễn.
-## - Yểm Trợ: sinh vật có đồng minh đứng ngay phía sau (cùng làn) đánh +1. Áp dụng cả hai phe.
+## Differences from the 4-lane version:
+## - Sacrifices must stand on the summoning cell or next to it (up/down/left/right). Summon only into rows 3-4.
+## - In each lane only the FRONT creature of each side attacks (except Flying); the hit lands on the nearest enemy ahead.
+## - Attack styles: Flying (attacks from any row), Piercing (also hits the enemy right behind the target).
+## - Close in: with an empty lane ahead, only a creature in the MIDDLE ROW (or a Flying one) can hit the summoner.
+## - Enemies enter in the back row and advance 1 row per turn if the cell ahead is empty, up to the middle row.
+## - Movement (once per turn): to an adjacent empty cell in rows 2-4. A card summoned this turn cannot move yet.
+## - Blood Mark: a sacrificed creature leaves a Blood Mark on its cell. Your creature entering that cell (summon, spawn, move)
+##   absorbs the Blood Mark: +1 max HP permanently.
+## - Support: a creature with an ally standing right behind it (same lane) attacks +1. Applies to both sides.
 
 const Defs = preload("res://core/defs.gd")
 const P := 0
@@ -21,31 +21,31 @@ const LANES := 4
 const ROWS := 5
 const CELLS := 20
 const MID := 2
-## Kiểu đánh theo loài (mặc định: thẳng).
+## Attack style per species (default: straight).
 const STYLE := {"bat": "flying", "crow": "flying", "crow_spirit": "flying",
 	"viper": "piercing", "plague_wolf": "piercing",
 	"moth": "flying", "owl": "flying", "flying_head": "flying", "river_serpent": "piercing"}
 const STYLE_NAME := {"flying": "Bay", "piercing": "Xuyên"}
 const STYLE_TEXT := {"flying": "Bay: đánh được từ bất kỳ hàng nào, kể cả khi có quân mình đứng trước.",
 	"piercing": "Xuyên: trúng thêm kẻ địch đứng ngay sau mục tiêu trong cùng làn."}
-## Làn của kịch bản (đã là 4 làn).
+## Lanes used by the scripts (already 4 lanes).
 const LANE_MAP := [0, 1, 2, 3]
-## Triệu Hồi Sư địch thêm máu so với bản 4 làn (đánh người khó hơn nhưng địch cũng vào chậm hơn).
+## Extra HP for the enemy summoner compared to the 4-lane version (harder to hit, but enemies also arrive more slowly).
 static var ENEMY_HP_BONUS := 4
-## Bật/tắt hai cơ chế riêng của sân lưới (test cũ tắt để giữ nguyên số liệu).
+## Toggle the two grid-only mechanics (old tests turn them off to keep their numbers).
 static var BLOOD_MARKS := true
 static var SUPPORT := true
-## Vết Máu cho gì: "atk" (+1 tấn công) hoặc "hp" (+1 máu tối đa).
+## What a Blood Mark gives: "atk" (+1 attack) or "hp" (+1 max HP).
 static var MARK_GIVES := "hp"
-## Sân địch chứa tới 9 quân nên số quân vào hàng chờ mỗi lượt bị giới hạn (bản 4 làn: 1-2).
-## Mỗi lượt tối đa 1 quân (sân địch chứa tới 8 quân, dồn rất nhanh).
-## Mỗi DOUBLE_EVERY lượt địch được vào 2 quân (0 = luôn 1).
+## The enemy side holds up to 9 units, so the number queued per turn is limited (4-lane version: 1-2).
+## At most 1 unit per turn (the enemy side holds up to 8 units and fills up very quickly).
+## Every DOUBLE_EVERY turns the enemy brings 2 units (0 = always 1).
 static var DOUBLE_EVERY := 3
-## Tầm đánh tối đa (số hàng). Kẻ địch xa hơn thì không với tới (tiến lên mới có ý nghĩa).
+## Maximum attack range (rows). Enemies further away are out of reach (so advancing matters).
 static var RANGE := 2
-## Bay đánh Triệu Hồi Sư khi không đứng ở hàng giữa: sát thương tối đa.
+## Flying hitting the summoner from outside the middle row: maximum damage.
 static var FLY_SUMMONER_CAP := 1
-## Số thẻ trong bộ Tín Đồ mỗi trận (chỉ áp dụng draw_mode "choose"; "auto" vẫn vô hạn).
+## Cards in the Acolyte deck per battle (only for draw_mode "choose"; "auto" stays unlimited).
 static var ACOLYTE_DECK := 8
 func _max_arrivals() -> int:
 	if DOUBLE_EVERY > 0 and turn % DOUBLE_EVERY == 0:
@@ -58,11 +58,11 @@ var battle_index := 0
 var enemy_name := ""
 var hp := [Defs.PLAYER_HP, Defs.ENEMY_HP]
 var max_hp := [Defs.PLAYER_HP, Defs.ENEMY_HP]
-var board := [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]]  # uid theo ô; mỗi ô tối đa 1 phe
-var units := {}                             # uid -> Dictionary (giữ cả đơn vị đã chết)
+var board := [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]]  # uid per cell; at most one side per cell
+var units := {}                             # uid -> Dictionary (dead units are kept too)
 var summoner_poison := [null, null]
-var marks := [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false]  # Vết Máu theo ô (chỉ phe bạn)
-var tiles := {}                             # ô nghi lễ: ô -> {"id": "nen"|"ban_tho"|"dat_thanh"|"cot_da", "lit": bool}
+var marks := [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false]  # Blood Marks per cell (your side only)
+var tiles := {}                             # ritual tiles: cell -> {"id": "candle"|"altar"|"holy_ground"|"pillar", "lit": bool}
 var turn := 0
 var phase := "setup"                        # setup | player | enemy | over
 var winner := -1
@@ -74,20 +74,20 @@ var pool: Array = []
 var moved := false
 var codex = null
 var log: Array = []
-# ---- giai đoạn 2-4
-var discard: Array = []                     # thẻ phép đã dùng; trộn lại khi hết bài
-var draw_mode := "auto"                     # auto: rút 1 + Tín Đồ mỗi lượt | choose: chọn rút bài HOẶC lấy Tín Đồ
-var can_draw := false                       # draw_mode choose: còn quyền chọn rút lượt này
-var acolyte_left := -1                          # số Tín Đồ còn trong bộ Tín Đồ (-1 = vô hạn)
-var pending_pacts: Array = []               # uid sinh vật vừa tiến hoá, chờ chọn khế ước
-var boss := {}                              # Defs.BOSSES[id] + {"id"}; rỗng nếu không phải trận trùm
-var boss_intent := {}                       # kỹ năng trùm sẽ kích hoạt ở lượt địch này: {kind, row?}
-var flood := false                          # địa hình Nước Dâng
+# ---- phases 2-4
+var discard: Array = []                     # spell cards already used; reshuffled when the deck runs out
+var draw_mode := "auto"                     # auto: draw 1 + an Acolyte every turn | choose: draw a card OR take an Acolyte
+var can_draw := false                       # draw_mode choose: the draw choice is still available this turn
+var acolyte_left := -1                          # Acolytes left in the Acolyte deck (-1 = unlimited)
+var pending_pacts: Array = []               # uid of creatures that just evolved and are waiting for a pact choice
+var boss := {}                              # Defs.BOSSES[id] + {"id"}; empty when this is not a boss battle
+var boss_intent := {}                       # boss skill that will fire on this enemy turn: {kind, row?}
+var flood := false                          # Rising Water terrain
 var flood_row := -1
 var flood_warn := -1
-var roots_grow := false                     # địa hình Rễ Mọc (hoặc trùm Kẻ Gác Rễ)
+var roots_grow := false                     # Root Growth terrain (or the Root Warden boss)
 var root_warn := -1
-var army := -1                              # số quân địch còn sẽ vào (-1 = vô hạn). Hết quân + sạch bàn = thắng
+var army := -1                              # enemy units still to come (-1 = unlimited). No units left + empty board = win
 var stats := {"mutations": 0, "evolutions": 0, "evolved_turn": -1}
 
 var _next_uid := 1
@@ -96,7 +96,7 @@ var _next_token_cid := 100000
 var _pending: Array = []
 var _out: Array = []
 
-# ------------------------------------------------------------------ khởi tạo
+# ------------------------------------------------------------------ setup
 
 ## params: seed, battle_index, hand, deck, shuffle (true), start_units, scripted, pool, codex, player_hp, enemy_hp
 func setup(params: Dictionary) -> void:
@@ -140,7 +140,7 @@ func setup(params: Dictionary) -> void:
 	var su: Array = params.get("start_units", [{"id": "acolyte", "lane": 1}])
 	for s in su:
 		_new_unit(s["id"], P, int(s.get("cell", cell_of(4, mini(int(s["lane"]), LANES - 1)))), -1, ["", ""], 0)
-	# ô nghi lễ: "tiles" = [{cell, id}] cố định (test), hoặc "terrain" = bộ ô để sinh ngẫu nhiên theo seed
+	# ritual tiles: "tiles" = fixed [{cell, id}] (tests), or "terrain" = tile set to roll from with the seed
 	tiles = {}
 	for t in params.get("tiles", []):
 		tiles[int(t["cell"])] = {"id": String(t["id"]), "lit": true}
@@ -153,7 +153,7 @@ func setup(params: Dictionary) -> void:
 		roots_grow = true
 	if params.has("terrain"):
 		_gen_tiles(params["terrain"])
-	# trùm Kẻ Giữ Nến: bàn luôn có ít nhất 2 Nến
+	# Candle Keeper boss: the board always has at least 2 Candles
 	if not boss.is_empty() and boss["skill"] == "candles":
 		var have := 0
 		for c in tiles:
@@ -169,14 +169,14 @@ func setup(params: Dictionary) -> void:
 	phase = "setup"
 	turn = 0
 
-## Sinh 2-3 ô nghi lễ khác loại từ bộ ô của chặng.
+## Roll 2-3 ritual tiles of different kinds from the act's tile set.
 func _gen_tiles(tile_pool: Array) -> void:
 	var ids: Array = tile_pool.duplicate()
 	_shuffle(ids)
 	var n := mini(rng.randi_range(2, 3), ids.size())
 	for i in n:
 		var id: String = ids[i]
-		# địa hình biến đổi: cờ của cả trận, không phải ô
+		# changing terrain: a battle-wide flag, not a cell
 		if id == "flood":
 			flood = true
 			continue
@@ -217,7 +217,7 @@ func _gen_tiles(tile_pool: Array) -> void:
 			continue
 		tiles[cands[rng.randi_range(0, cands.size() - 1)]] = {"id": id, "lit": true}
 
-## Cặp Mạch Rễ: hai ô hàng 2-4, khác làn, không kề nhau.
+## Root Link pair: two cells in rows 2-4, different lanes, not adjacent.
 func _gen_root_pair(ttl: int = -1) -> void:
 	var cands: Array = []
 	for c in CELLS:
@@ -242,7 +242,7 @@ func _make_pair(a: int, b: int, ttl: int) -> void:
 func tile_id(c: int) -> String:
 	return tiles[c]["id"] if tiles.has(c) else ""
 
-## Mạch Rễ còn thông: không đầu nào có địch đứng.
+## Root Link is open: no enemy stands on either end.
 func root_partner(c: int) -> int:
 	if not tiles.has(c) or tiles[c]["id"] != "root_link" or not tiles[c].has("pair"):
 		return -1
@@ -291,7 +291,7 @@ func _finish() -> Array:
 func _ev(d: Dictionary) -> void:
 	_out.append(d)
 
-# ------------------------------------------------------------------ truy vấn
+# ------------------------------------------------------------------ queries
 
 static func cell_of(row: int, lane: int) -> int:
 	return row * LANES + lane
@@ -321,7 +321,7 @@ func _grid_neighbors(c: int) -> Array:
 	if l < LANES - 1: out.append(c + 1)
 	return out
 
-## Ô kề (trên/dưới/trái/phải), cộng đầu kia của Mạch Rễ nếu còn thông.
+## Adjacent cells (up/down/left/right), plus the other end of an open Root Link.
 func neighbors(c: int) -> Array:
 	var out := _grid_neighbors(c)
 	var o := root_partner(c)
@@ -334,7 +334,7 @@ func style_of(u: Dictionary) -> String:
 		return "flying"
 	return STYLE.get(u["id"], "")
 
-## Kẻ địch gần nhất phía trước ô c trong cùng làn (đối với phe side), hoặc {}.
+## Nearest enemy ahead of cell c in the same lane (from side's point of view), or {}.
 func first_enemy_ahead(side: int, c: int) -> Dictionary:
 	var opp := 1 - side
 	var r := row_of(c) + fwd(side)
@@ -347,7 +347,7 @@ func first_enemy_ahead(side: int, c: int) -> Dictionary:
 		r += fwd(side)
 	return {}
 
-## Không có Cột Đá nào chắn giữa ô c và Triệu Hồi Sư đối phương.
+## No Pillar stands between cell c and the opposing summoner.
 func lane_open_ahead(side: int, c: int) -> bool:
 	var r := row_of(c) + fwd(side)
 	while r >= 0 and r < ROWS:
@@ -356,7 +356,7 @@ func lane_open_ahead(side: int, c: int) -> bool:
 		r += fwd(side)
 	return true
 
-## Sinh vật đứng đầu (gần địch nhất) của phe trong làn.
+## The side's front creature in the lane (closest to the enemy).
 func front_unit(side: int, lane: int) -> Dictionary:
 	var rows: Array = range(ROWS) if side == P else range(ROWS - 1, -1, -1)
 	for r in rows:
@@ -365,7 +365,7 @@ func front_unit(side: int, lane: int) -> Dictionary:
 			return units[uid]
 	return {}
 
-## Thứ tự đánh của một phe: theo làn, trong làn từ trước ra sau. Chỉ quân đứng đầu, hoặc kiểu Bay.
+## Attack order of a side: by lane, front to back within a lane. Only the front unit, or Flying ones.
 func attackers(side: int) -> Array:
 	var out: Array = []
 	for l in LANES:
@@ -398,7 +398,7 @@ func units_on(side: int) -> Array:
 			out.append(units[board[side][l]])
 	return out
 
-## Đột biến mang sẵn khả năng của đặc tính gốc (cặp đã bị tiêu thụ).
+## A mutation carries the abilities of its source traits (the pair has been consumed).
 const IMPLIED := {"stun_web": ["venom_web"], "hard_shell": ["stone_nest"], "haunt": ["hungry_ghost"], "breed": ["brood_swarm"]}
 
 func has_trait(u: Dictionary, t: String) -> bool:
@@ -458,7 +458,7 @@ func queue_for_lane(lane: int) -> Array:
 			out.append(q)
 	return out
 
-# ------------------------------------------------------------------ tạo đơn vị
+# ------------------------------------------------------------------ unit creation
 
 func _new_unit(id: String, side: int, lane: int, cid: int, slots: Array, born: int) -> Dictionary:
 	var d: Dictionary = Defs.CREATURES[id]
@@ -477,7 +477,7 @@ func _new_unit(id: String, side: int, lane: int, cid: int, slots: Array, born: i
 	board[side][lane] = u["uid"]
 	return u
 
-## Dùng cho test / dựng tình huống.
+## For tests / building scenarios.
 func debug_place(side: int, lane: int, id: String, opts: Dictionary = {}) -> Dictionary:
 	var u := _new_unit(id, side, lane, int(opts.get("cid", -1)), opts.get("slots", ["", ""]), int(opts.get("born", 0)))
 	if opts.has("hp"):
@@ -500,7 +500,7 @@ func debug_card(id: String, slots: Array = ["", ""], extra: Dictionary = {}) -> 
 	hand.append(c)
 	return c
 
-# ------------------------------------------------------------------ lượt người chơi
+# ------------------------------------------------------------------ player turn
 
 func _begin_player_turn() -> void:
 	if phase == "over":
@@ -511,7 +511,7 @@ func _begin_player_turn() -> void:
 	_ev({"t": "turn_start", "side": P, "turn": turn})
 	_tick_tiles()
 	_terrain_cycle()
-	# hiệu ứng đầu lượt: độc, nước ngập
+	# start-of-turn effects: poison, flooding
 	_tick_poison(P)
 	if phase == "over":
 		return
@@ -520,35 +520,35 @@ func _begin_player_turn() -> void:
 		return
 	_flush_spawns([])
 	for u in units_on(P):
-		# Bén Rễ: đứng yên cả lượt trước thì +1 máu tối đa
+		# Take Root: stood still the whole previous turn -> +1 max HP
 		if has_trait(u, "take_root") and u["born"] < turn - 1 and u["moved_turn"] != turn - 1 and u["roots"] < 3:
 			u["roots"] += 1
 			u["max_hp"] += 1
 			u["hp"] += 1
 			_ev({"t": "root", "uid": u["uid"], "lane": u["lane"], "side": P, "unit": _snap(u)})
-		# Mai Tái Sinh
+		# Shell Regrowth
 		if has_trait(u, "shell_regrowth") and not u["shield"]:
 			u["shield"] = true
 			_ev({"t": "shield_up", "uid": u["uid"], "lane": u["lane"], "side": P, "unit": _snap(u)})
-		# Chúa Đàn
+		# Rat King
 		if has_trait(u, "rat_king"):
 			_pending.append({"id": "rat_pup", "side": P, "lane": u["lane"], "from": u["uid"],
 				"slots": ["swarm", ""] if has_trait(u, "brood_swarm") else ["", ""]})
-		# Tơ Độc giăng lại sau 3 lượt
+		# Venom Web is re-spun after 3 turns
 		if has_trait(u, "venom_web") and not u["web"] and u["web_used"] >= 0 and turn - int(u["web_used"]) >= 3:
 			_arm_web(u)
 		if u["born"] < turn:
 			_evo_tick(u, "turns")
 	_flush_spawns([])
-	# tiến hoá
+	# evolution
 	for u in units_on(P):
 		if u["evolve_ready"]:
 			_evolve(u)
 	_flush_spawns([])
-	# rút bài
+	# draw
 	if turn >= 2:
 		if draw_mode == "choose":
-			# cả hai bộ đều hết thì không còn gì để chọn
+			# when both decks are empty there is nothing to choose
 			can_draw = acolyte_left != 0 or not deck.is_empty() or not discard.is_empty()
 		else:
 			_draw_from_deck()
@@ -580,7 +580,7 @@ func _give_acolyte() -> bool:
 	_ev({"t": "draw", "cid": acolyte["cid"], "id": "acolyte", "from": "free", "slots": ["", ""], "deck_count": deck.size(), "acolyte_count": acolyte_left})
 	return true
 
-## draw_mode "choose": mỗi lượt chọn rút 1 thẻ từ bộ bài ("deck") HOẶC lấy 1 Tín Đồ ("tin_do").
+## draw_mode "choose": each turn draw 1 card from the deck ("deck") OR take 1 Acolyte ("acolyte").
 func draw_choice(kind: String) -> Dictionary:
 	if phase != "player" or not can_draw:
 		return {"ok": false, "reason": "Đã rút lượt này.", "events": []}
@@ -596,7 +596,7 @@ func draw_choice(kind: String) -> Dictionary:
 		_give_acolyte()
 	return {"ok": true, "reason": "", "events": _finish()}
 
-## Ô tạm thời (tạo bằng phép) hết hạn.
+## Temporary tiles (created by spells) expire.
 func _tick_tiles() -> void:
 	var gone: Array = []
 	for c in tiles:
@@ -608,7 +608,7 @@ func _tick_tiles() -> void:
 		_ev({"t": "tile_gone", "lane": c, "id": tiles[c]["id"]})
 		tiles.erase(c)
 
-## Nước Dâng (chu kỳ 3 lượt: báo -> ngập -> rút) và Rễ Mọc (chu kỳ 2 lượt: báo -> mọc Cột Đá).
+## Rising Water (3-turn cycle: warn -> flood -> recede) and Root Growth (2-turn cycle: warn -> grow a Pillar).
 func _terrain_cycle() -> void:
 	if flood:
 		if turn % 3 == 2:
@@ -652,7 +652,7 @@ func _flood_damage(side: int) -> void:
 		if phase == "over":
 			return
 
-## Sát thương không phải đòn đánh (bỏ qua Mai Cứng).
+## Non-attack damage (ignores Hard Shell).
 func _damage_unit(u: Dictionary, n: int, kind: String, src: int) -> void:
 	u["hp"] -= n
 	_ev({"t": "damage", "target": "unit", "uid": u["uid"], "side": u["side"], "lane": u["lane"], "amount": n,
@@ -660,9 +660,9 @@ func _damage_unit(u: Dictionary, n: int, kind: String, src: int) -> void:
 	if u["hp"] <= 0:
 		_remove(u, "combat")
 
-# ------------------------------------------------------------------ trùm
+# ------------------------------------------------------------------ boss
 
-## Đầu lượt bạn: báo trước kỹ năng trùm sẽ dùng ở lượt địch cùng vòng.
+## Start of your turn: telegraph the boss skill used on the enemy turn of the same round.
 func _boss_announce() -> void:
 	boss_intent = {}
 	if boss.is_empty() or turn % int(boss["every"]) != 0:
@@ -671,7 +671,7 @@ func _boss_announce() -> void:
 		"candles":
 			boss_intent = {"kind": "candles"}
 		"plague_row":
-			# hàng có nhiều sinh vật của bạn nhất
+			# the row with the most of your creatures
 			var best := 4
 			var bn := -1
 			for r in range(MID, ROWS):
@@ -731,7 +731,7 @@ func _boss_act() -> void:
 					return
 	boss_intent = {}
 
-## Đặc tính tinh anh đầu lượt địch.
+## Elite traits at the start of the enemy turn.
 func _elite_start() -> void:
 	for u in units_on(E):
 		if has_trait(u, "kindle"):
@@ -808,7 +808,7 @@ func _player_attack_phase() -> void:
 		_flush_spawns([])
 		_check_army()
 
-## Địch hết quân dự bị, hàng chờ trống và không còn quân trên bàn: bạn thắng.
+## The enemy has no reserves left, the queue is empty and no units remain on the board: you win.
 func _check_army() -> void:
 	if phase == "over" or army != 0 or not queue.is_empty() or not units_on(E).is_empty():
 		return
@@ -845,7 +845,7 @@ func _enemy_phase() -> void:
 		_ev({"t": "moon", "turn": turn})
 		_hit_summoner(P, 1, "moon", 0)
 
-## Địch tiến 1 hàng (tới tối đa hàng giữa) nếu ô phía trước trống. Xét từ hàng gần người chơi trước.
+## Enemies advance 1 row (up to the middle row) if the cell ahead is empty. Rows closest to the player go first.
 func _advance_enemies() -> void:
 	for r in range(MID - 1, -1, -1):
 		for l in LANES:
@@ -881,7 +881,7 @@ func _enter_arrivals() -> void:
 	queue = keep
 	_ev({"t": "queue", "queue": queue.duplicate(true), "turn": turn})
 
-## Tơ Choáng đang giăng: kẻ địch đầu tiên trở thành đối thủ gần nhất của Nhện trong làn bị choáng.
+## Stun Web is set: the first enemy to become the Spider's nearest opponent in the lane is stunned.
 func _web_check_arrival(arr: Dictionary) -> void:
 	for m in units_on(P):
 		if m["web"] and has_trait(m, "stun_web") and lane_of(m["lane"]) == lane_of(arr["lane"]):
@@ -889,7 +889,7 @@ func _web_check_arrival(arr: Dictionary) -> void:
 				_stun(arr, m)
 				return
 
-# ------------------------------------------------------------------ chiến đấu
+# ------------------------------------------------------------------ combat
 
 func _attack(u: Dictionary) -> void:
 	if phase == "over" or not u["alive"]:
@@ -904,9 +904,9 @@ func _attack(u: Dictionary) -> void:
 		return
 	var t := first_enemy_ahead(side, u["lane"])
 	if not t.is_empty() and absi(row_of(t["lane"]) - row_of(u["lane"])) > RANGE:
-		return  # kẻ địch ở ngoài tầm
+		return  # the enemy is out of range
 	if t.is_empty():
-		# Áp sát: chỉ đứng ở hàng giữa (hoặc kiểu Bay) mới với tới Triệu Hồi Sư
+		# Close in: only from the middle row (or Flying) can you reach the summoner
 		var at_mid := row_of(u["lane"]) == MID
 		if not at_mid and style_of(u) != "flying":
 			return
@@ -930,13 +930,13 @@ func _attack(u: Dictionary) -> void:
 	if style_of(u) == "piercing" and phase != "over" and u["alive"]:
 		var behind := first_enemy_ahead(side, t["lane"]) if t["alive"] else {}
 		if t["alive"] == false:
-			# mục tiêu đã chết: ô trống, tìm tiếp từ vị trí cũ của nó
+			# the target died: the cell is empty, keep searching from its old position
 			behind = first_enemy_ahead(side, t["lane"])
 		if not behind.is_empty() and behind != t:
 			_ev({"t": "pierce", "uid": u["uid"], "lane": u["lane"], "side": side, "target_uid": behind["uid"], "target_cell": behind["lane"]})
 			_strike(u, behind, opp)
 
-## Che Chắn: đồng minh ở ô kề trái/phải của mục tiêu có Che Chắn thì nhận đòn thay.
+## Guardian: an ally with Guardian on the cell left/right of the target takes the hit instead.
 func _guard_for(t: Dictionary) -> Dictionary:
 	if has_trait(t, "guardian"):
 		return {}
@@ -980,7 +980,7 @@ func _strike(u: Dictionary, t: Dictionary, opp: int) -> void:
 		_remove(t, "combat")
 		_evo_tick(u, "kills")
 
-## Sau khi đòn đánh gây sát thương: hút máu, độc, lây dịch.
+## After an attack deals damage: lifesteal, poison, contagion.
 func _after_damage(u: Dictionary, target, opp: int) -> void:
 	if phase == "over":
 		return
@@ -994,7 +994,7 @@ func _after_damage(u: Dictionary, target, opp: int) -> void:
 		elif target["hp"] > 0:
 			_poison_unit(target, u, vampiric)
 	if has_trait(u, "contagion"):
-		# lây sang kẻ địch đứng hai bên mục tiêu (cùng hàng); đánh thẳng người thì lây kẻ đứng đầu hai làn bên
+		# spreads to the enemies on both sides of the target (same row); a hit on the summoner spreads to the front units of the two side lanes
 		var spread: Array = []
 		if target != null:
 			var tc: int = target["lane"]
@@ -1056,7 +1056,7 @@ func _tick_poison(side: int) -> void:
 			summoner_poison[side] = null
 			_ev({"t": "poison_end", "target": "summoner", "uid": 0, "side": side})
 
-## Độc đã gây sát thương: Huyết Độc hồi máu (kể cả nguồn đã chết); đánh dấu tiến trình tiến hoá.
+## Poison dealt damage: Blood Venom heals (even if the source is dead); count evolution progress.
 func _poison_effects(p: Dictionary) -> void:
 	if p["vampiric"]:
 		_heal(p["src_side"], 1, p["src"], "blood_venom")
@@ -1065,7 +1065,7 @@ func _poison_effects(p: Dictionary) -> void:
 		src["poison_dealt"] = true
 		_evo_tick(src, "poison")
 
-## Tiến trình tiến hoá: đếm sự kiện `trig` cho sinh vật mang đột biến đúng cặp.
+## Evolution progress: count `trig` events for creatures carrying the matching mutation.
 func _evo_tick(u: Dictionary, trig: String) -> void:
 	if u.is_empty() or not u["alive"] or u["side"] != P or u["evolve_ready"]:
 		return
@@ -1103,7 +1103,7 @@ func _end(w: int) -> void:
 	winner = w
 	_ev({"t": "battle_end", "winner": w, "turn": turn})
 
-## Gỡ đơn vị khỏi bàn (chết hoặc hiến tế) và xếp hàng các hiệu ứng sinh ra.
+## Remove a unit from the board (death or sacrifice) and queue the effects it triggers.
 func _remove(u: Dictionary, cause: String) -> void:
 	board[u["side"]][u["lane"]] = 0
 	u["alive"] = false
@@ -1121,21 +1121,21 @@ func _remove(u: Dictionary, cause: String) -> void:
 	if cause == "sacrifice" and has_trait(u, "breed"):
 		_pending.append({"id": "rat_pup", "side": u["side"], "lane": u["lane"], "from": u["uid"],
 			"slots": ["swarm", ""] if has_trait(u, "brood_swarm") else ["", ""]})
-	# Huyệt Mộ: chết (không phải hiến) trên ô để lại một Hồn cho phe của nó
+	# Grave: dying (not by sacrifice) on this cell leaves a Spirit for its side
 	if cause != "sacrifice" and tile_id(u["lane"]) == "grave":
 		_pending.append({"id": "crow_spirit", "side": u["side"], "lane": u["lane"], "from": u["uid"]})
-	# Hồn Lửa: để lại Nến đang cháy
+	# Fire Soul: leaves a lit Candle
 	if has_trait(u, "fire_soul") and tile_id(u["lane"]) != "pillar":
 		tiles[u["lane"]] = {"id": "candle", "lit": true}
 		_ev({"t": "candle_lit", "lane": u["lane"], "uid": u["uid"], "side": u["side"]})
-	# Hấp Thụ: đồng minh đứng kề vật hiến tế +1 công
+	# Devour: allies next to the sacrifice get +1 attack
 	if cause == "sacrifice":
 		for nb in neighbors(u["lane"]):
 			var w := unit_at(u["side"], nb)
 			if not w.is_empty() and w["alive"] and has_trait(w, "devour"):
 				w["atk"] += 1
 				_ev({"t": "absorb", "uid": w["uid"], "lane": w["lane"], "side": w["side"], "unit": _snap(w)})
-	# Chín Mạng: thẻ trở về tay với máu tối đa -1 (đặc tính thừa hưởng mất, đột biến giữ)
+	# Nine Lives: the card returns to hand with -1 max HP (inherited traits are lost, mutations kept)
 	if has_trait(u, "nine_lives") and u["side"] == P and u["cid"] >= 0:
 		var loss: int = int(u.get("hp_loss", 0)) + 1
 		var keep: Array = []
@@ -1151,7 +1151,7 @@ func _remove(u: Dictionary, cause: String) -> void:
 		if full - loss > 0:
 			hand.append(card)
 			_ev({"t": "return_hand", "uid": u["uid"], "cid": u["cid"], "id": u["id"], "side": P, "lane": u["lane"], "hp_loss": loss})
-	# Bài quay vòng (chế độ roguelike): thẻ của sinh vật chết/bị hiến vào chồng bỏ; giữ đột biến, khế ước, Dấu
+	# Card cycling (roguelike mode): cards of dead/sacrificed creatures go to the discard pile; mutations, pacts and Marks are kept
 	elif draw_mode == "choose" and u["side"] == P and u["cid"] >= 0 and not u.get("lent", false):
 		var keep2: Array = []
 		for s in u["slots"]:
@@ -1161,7 +1161,7 @@ func _remove(u: Dictionary, cause: String) -> void:
 		if u.has("base_cost"):
 			dc["base_cost"] = u["base_cost"]
 		discard.append(dc)
-	# Nổ Xác: chết (không phải hiến) gây 1 sát thương lên kẻ địch đứng kề
+	# Corpse Burst: dying (not by sacrifice) deals 1 damage to adjacent enemies
 	if cause != "sacrifice" and has_trait(u, "corpse_burst"):
 		var opp := 1 - int(u["side"])
 		var hits: Array = []
@@ -1180,7 +1180,7 @@ func _remove(u: Dictionary, cause: String) -> void:
 			if t["hp"] <= 0:
 				_remove(t, "combat")
 
-## Ô cho sinh vật sinh ra: ô cũ nếu trống, rồi ô trống gần nhất trong vùng của phe (khoảng cách ô).
+## Cell for a spawned creature: its old cell if empty, else the nearest empty cell in the side's zone (by cell distance).
 func _spawn_lane(side: int, from: int, reserved: Array) -> int:
 	if is_empty_cell(from) and not (from in reserved) and not is_lit_candle(from):
 		return from
@@ -1238,17 +1238,17 @@ func _evolve(u: Dictionary) -> void:
 		codex.record("creatures", evo["to"])
 	_ev({"t": "evolve", "uid": u["uid"], "from": from_id, "to": evo["to"], "unit": _snap(u), "first": first})
 
-# ------------------------------------------------------------------ nghi lễ
+# ------------------------------------------------------------------ ritual
 
-## Giá hiến tế cơ bản (có Giá Máu), chưa tính điều kiện Giá Nghi Lễ.
+## Base sacrifice cost (with Blood Price pacts), before Ritual Price conditions.
 func card_cost(card: Dictionary) -> int:
 	return int(Defs.card_stats(card)["cost"])
 
-## Huyết Giá: số máu Triệu Hồi Sư phải trả khi triệu hồi.
+## Blood Price: HP the summoner pays to summon.
 func card_hp_cost(card: Dictionary) -> int:
 	return int(Defs.card_stats(card)["hp_cost"])
 
-## Điều kiện Giá Nghi Lễ có được thỏa với các vật hiến tế và ô đặt này không.
+## Whether a Ritual Price condition is met by these sacrifices and this cell.
 func rite_ok(rite: String, sacs: Array, lane: int) -> bool:
 	var su: Array = []
 	for s in sacs:
@@ -1295,7 +1295,7 @@ func rite_ok(rite: String, sacs: Array, lane: int) -> bool:
 					return true
 	return false
 
-## Các điều kiện Nghi Lễ của thẻ (mỗi khế ước nghi_le một điều kiện).
+## The card's Ritual conditions (one per ritual pact).
 func card_rites(card: Dictionary) -> Array:
 	var out: Array = []
 	for p in card.get("pacts", []):
@@ -1303,7 +1303,7 @@ func card_rites(card: Dictionary) -> Array:
 			out.append(String(p.get("rite", Defs.MUTATIONS.get(p.get("for", ""), {}).get("rite", ""))))
 	return out
 
-## Giá hiến tế thật cho tổ hợp vật hiến tế + ô (lane -1 = chưa chọn ô): mỗi điều kiện thiếu +2.
+## Real sacrifice cost for this set of sacrifices + cell (lane -1 = no cell chosen yet): +2 per unmet condition.
 func ritual_cost(card: Dictionary, sacs: Array, lane: int) -> int:
 	var n := card_cost(card)
 	for r in card_rites(card):
@@ -1311,7 +1311,7 @@ func ritual_cost(card: Dictionary, sacs: Array, lane: int) -> int:
 			n += 2
 	return n
 
-## Máu một vật hiến tế cho: 1, +1 nếu đứng trên Bàn Thờ, +1 nếu có Hiến Thân.
+## Blood a sacrifice gives: 1, +1 standing on an Altar, +1 with Devoted.
 func sac_value(uid: int) -> int:
 	var u := unit(uid)
 	if u.is_empty():
@@ -1329,7 +1329,7 @@ func blood_of(sacs: Array) -> int:
 		n += sac_value(s)
 	return n
 
-## Đặc tính có thể truyền từ các người hiến tế (đã chọn) sang thẻ này.
+## Traits that can be passed from the (chosen) sacrifices to this card.
 func transfer_options(card: Dictionary, sac_uids: Array) -> Array:
 	var have := _card_traits(card)
 	var out: Array = []
@@ -1340,7 +1340,7 @@ func transfer_options(card: Dictionary, sac_uids: Array) -> Array:
 		var def: Dictionary = Defs.CREATURES[d["id"]]
 		if not (def["marked"] or d.get("marked", false) or int(d.get("temp_mark", -1)) == turn):
 			continue
-		# chỉ đặc tính BẨM SINH của đơn vị gốc, không bao giờ đặc tính thừa hưởng
+		# only INNATE traits of the source unit, never inherited ones
 		for t in def["innate"]:
 			if t in d["innate"] and not (t in have) and not (t in out):
 				out.append(t)
@@ -1357,10 +1357,10 @@ func _card_traits(card: Dictionary) -> Array:
 			have.append(t)
 	return have
 
-## Mô tả điều gì xảy ra nếu truyền `trait_id` sang thẻ.
-## plain_slot: ô trống để đặt (>=0) hoặc -1 nếu phải chọn ô để thay (hoặc huỷ).
-## mutation: có đột biến không; mut_slot: ô đột biến chiếm (>=0 tự động) hoặc -1 nếu phải chọn ô thay.
-## mut_id: đột biến muốn xét ("" = cái đầu tiên khớp). mut_options: mọi đột biến khớp. Mỗi sinh vật chỉ mang 1 đột biến.
+## Describes what happens if `trait_id` is passed to the card.
+## plain_slot: empty slot to use (>=0), or -1 if a slot must be chosen for replacement (or cancel).
+## mutation: whether a mutation happens; mut_slot: slot the mutation takes (>=0 automatic) or -1 if a slot must be chosen.
+## mut_id: the mutation to check ("" = first match). mut_options: every matching mutation. A creature carries only 1 mutation.
 func transfer_plan(card: Dictionary, trait_id: String, mut_id: String = "") -> Dictionary:
 	var have := _card_traits(card)
 	var slots: Array = card["slots"]
@@ -1396,8 +1396,8 @@ func transfer_plan(card: Dictionary, trait_id: String, mut_id: String = "") -> D
 		plan["consumed"] = [trait_id]
 	return plan
 
-## Ô đặt thẻ hợp lệ: ô trong vùng mình (hàng 3-4) trống hoặc vừa giải phóng bởi hiến tế,
-## và mọi vật hiến tế phải đứng ở ô đó hoặc kề nó.
+## Valid cells for the card: an empty cell in your zone (rows 3-4) or one just freed by a sacrifice,
+## and every sacrifice must stand on that cell or next to it.
 func valid_lanes(sac_uids: Array) -> Array:
 	var out: Array = []
 	for r in zone_rows(P):
@@ -1416,7 +1416,7 @@ func valid_lanes(sac_uids: Array) -> Array:
 				out.append(c)
 	return out
 
-## Có ô nào đủ vật hiến tế kề bên cho thẻ giá cost không.
+## Is there any cell with enough adjacent sacrifices for a card costing cost.
 func _has_ritual_spot(cost: int) -> bool:
 	for r in zone_rows(P):
 		for l in LANES:
@@ -1512,7 +1512,7 @@ func validate_play(cid: int, lane: int, sacs: Array, transfer: Dictionary) -> St
 				return "Cả hai ô đã đầy: chọn ô để thay thế."
 	return ""
 
-## transfer: {} (không truyền) hoặc {"trait": id, "mutate": bool, "slot": int}.
+## transfer: {} (no transfer) or {"trait": id, "mutate": bool, "slot": int}.
 func play_card(cid: int, lane: int, sacs: Array, transfer: Dictionary = {}) -> Dictionary:
 	var reason := validate_play(cid, lane, sacs, transfer)
 	if reason != "":
@@ -1535,7 +1535,7 @@ func play_card(cid: int, lane: int, sacs: Array, transfer: Dictionary = {}) -> D
 	var u := _new_unit(c["id"], P, lane, cid, c["slots"], turn)
 	if c.get("lent", false):
 		u["lent"] = true
-	# chỉ số theo thẻ: khế ước Giá Xác, nâng cấp Lửa Trại, mạng đã mất (Chín Mạng)
+	# per-card stats: Flesh Price pacts, Campfire upgrades, lives lost (Nine Lives)
 	var st := Defs.card_stats(c)
 	u["atk"] = st["atk"]
 	u["hp"] = st["hp"]
@@ -1557,7 +1557,7 @@ func play_card(cid: int, lane: int, sacs: Array, transfer: Dictionary = {}) -> D
 	_flush_spawns([])
 	return {"ok": true, "reason": "", "events": _finish()}
 
-## Các ô đặt hợp lệ cho thẻ với các vật hiến tế đã chọn (đủ máu kể cả điều kiện Nghi Lễ, không thừa).
+## Valid cells for the card with the chosen sacrifices (enough blood including Ritual conditions, none extra).
 func lanes_for(cid: int, sacs: Array) -> Array:
 	var out: Array = []
 	for c in valid_lanes(sacs):
@@ -1565,7 +1565,7 @@ func lanes_for(cid: int, sacs: Array) -> Array:
 			out.append(c)
 	return out
 
-## Giá hiến tế lớn nhất có thể cần (mọi điều kiện Nghi Lễ đều thiếu).
+## Largest sacrifice cost that could be needed (every Ritual condition unmet).
 func max_cost(card: Dictionary) -> int:
 	return card_cost(card) + 2 * card_rites(card).size()
 
@@ -1579,7 +1579,7 @@ func _add_pact(u: Dictionary, kind: String, mut: String) -> void:
 		u["hp"] = mini(u["hp"], u["max_hp"])
 	_ev({"t": "pact", "uid": u["uid"], "kind": kind, "for": mut, "lane": u["lane"], "side": u["side"], "unit": _snap(u)})
 
-## Chọn khế ước cho sinh vật vừa tiến hoá (pending_pacts).
+## Choose a pact for a creature that just evolved (pending_pacts).
 func choose_pact(uid: int, kind: String) -> Dictionary:
 	if not (uid in pending_pacts) or not Defs.PACTS.has(kind):
 		return {"ok": false, "reason": "Không có khế ước nào đang chờ.", "events": []}
@@ -1601,7 +1601,7 @@ func _apply_transfer(u: Dictionary, card: Dictionary, tr: Dictionary) -> void:
 		var consumed: Array = plan["consumed"].duplicate()
 		var replaced: String = u["slots"][target]
 		u["slots"][target] = mid
-		# thành viên thừa hưởng còn lại của cặp (nếu ở ô khác) cũng bị tiêu thụ
+		# the pair's remaining inherited member (if in another slot) is consumed too
 		for i in 2:
 			if i != target and u["slots"][i] == plan["partner"] and plan["partner"] in consumed:
 				u["slots"][i] = ""
@@ -1627,7 +1627,7 @@ func _apply_transfer(u: Dictionary, card: Dictionary, tr: Dictionary) -> void:
 		codex.record("traits", t)
 	_ev({"t": "transfer", "uid": u["uid"], "trait": t, "slot": target2, "replaced": old, "unit": _snap(u)})
 
-## Mọi lần một sinh vật vào ô (triệu hồi, sinh ra, di chuyển, tiến lên, đến nơi): Vết Máu, Nến tắt.
+## Every time a creature enters a cell (summon, spawn, move, advance, arrival): Blood Mark, Candle snuffed.
 func _enter_cell(u: Dictionary) -> void:
 	_feed(u)
 	if is_lit_candle(u["lane"]):
@@ -1636,7 +1636,7 @@ func _enter_cell(u: Dictionary) -> void:
 	if tile_id(u["lane"]) == "thorns" and u["alive"]:
 		_damage_unit(u, 1, "thorns", 0)
 
-## Sinh vật của bạn bước vào ô có Vết Máu: hút nó, +1 máu tối đa vĩnh viễn.
+## Your creature steps onto a Blood Mark: absorbs it, +1 max HP permanently.
 func _feed(u: Dictionary) -> void:
 	if u["side"] != P or not marks[u["lane"]]:
 		return
@@ -1648,7 +1648,7 @@ func _feed(u: Dictionary) -> void:
 		u["atk"] += 1
 	_ev({"t": "blood_feed", "uid": u["uid"], "lane": u["lane"], "unit": _snap(u)})
 
-## Yểm Trợ: +1 khi có đồng minh đứng ngay phía sau trong cùng làn.
+## Support: +1 when an ally stands right behind in the same lane.
 func support_bonus(u: Dictionary) -> int:
 	if not SUPPORT or tile_id(u["lane"]) == "high_ground":
 		return 0
@@ -1660,7 +1660,7 @@ func support_bonus(u: Dictionary) -> int:
 		return 0
 	return 2 if has_trait(units[b], "root_antlers") else 1
 
-## Nến: +1 công mỗi Nến đang cháy ở ô kề (Thiêu Thân: +2).
+## Candle: +1 attack per lit Candle on an adjacent cell (Moth: +2).
 func candle_bonus(u: Dictionary) -> int:
 	var n := 0
 	for nb in neighbors(u["lane"]):
@@ -1668,7 +1668,7 @@ func candle_bonus(u: Dictionary) -> int:
 			n += 2 if has_trait(u, "moth") else 1
 	return n
 
-## Bầy Đàn: +1 mỗi đồng minh kề cũng có Bầy Đàn.
+## Swarm: +1 per adjacent ally that also has Swarm.
 func pack_bonus(u: Dictionary) -> int:
 	if not has_trait(u, "swarm"):
 		return 0
@@ -1679,7 +1679,7 @@ func pack_bonus(u: Dictionary) -> int:
 			n += 1
 	return n
 
-## Tổng công cộng thêm ngoài chỉ số gốc (hiển thị).
+## Total attack bonus on top of the base stat (for display).
 func bonus(u: Dictionary) -> int:
 	return support_bonus(u) + candle_bonus(u) + pack_bonus(u)
 
@@ -1693,7 +1693,7 @@ func _on_enter(u: Dictionary) -> void:
 		for i in 2:
 			_pending.append({"id": "spiderling", "side": u["side"], "lane": u["lane"], "from": u["uid"]})
 
-## Tơ Choáng: choáng kẻ địch đối diện ngay, hoặc giăng tơ chờ kẻ đến.
+## Stun Web: stun the opposing enemy at once, or set a web for the next one to arrive.
 func _arm_web(u: Dictionary) -> void:
 	var opp := first_enemy_ahead(u["side"], u["lane"])
 	if not opp.is_empty():
@@ -1711,12 +1711,12 @@ func _stun(t: Dictionary, by: Dictionary) -> void:
 		_poison_unit(t, by, false)
 	_evo_tick(by, "stuns")
 
-# ------------------------------------------------------------------ thẻ phép
+# ------------------------------------------------------------------ spell cards
 
 func spell_def(card: Dictionary) -> Dictionary:
 	return Defs.SPELLS.get(card["id"], {})
 
-## Ô mục tiêu hợp lệ cho lựa chọn kế tiếp (picked = các ô đã chọn).
+## Valid target cells for the next pick (picked = cells already chosen).
 func spell_targets(card: Dictionary, picked: Array) -> Array:
 	var sd := spell_def(card)
 	var kind: String = sd.get("target", "none")
@@ -1799,7 +1799,7 @@ func validate_cast(cid: int, targets: Array, sacs: Array) -> String:
 			return "Vật hiến tế không hợp lệ."
 		if u["lane"] in targets:
 			return "Mục tiêu không thể đồng thời là vật hiến tế."
-		# phép đặt ô: vật hiến tế phải đứng ở hoặc kề ô mục tiêu đầu; phép nhắm sinh vật thì hiến ở đâu cũng được
+		# tile spells: sacrifices must stand on or next to the first target cell; creature-targeted spells accept sacrifices anywhere
 		if not targets.is_empty() and sd.get("target", "") in ["empty", "own_cell", "mid", "two_empty"]:
 			var t0: int = targets[0]
 			if not (u["lane"] == t0 or u["lane"] in neighbors(t0)):
@@ -1880,7 +1880,7 @@ func _place_tile(c: int, id: String, ttl: int) -> void:
 		tiles[c]["ttl"] = ttl
 	_ev({"t": "tile_new", "lane": c, "id": id, "tile": tiles[c].duplicate()})
 
-# ------------------------------------------------------------------ di chuyển
+# ------------------------------------------------------------------ movement
 
 func can_move(uid: int) -> Dictionary:
 	if phase != "player":
@@ -1935,7 +1935,7 @@ func move_unit(uid: int, lane: int) -> Dictionary:
 	_enter_cell(u)
 	return {"ok": true, "reason": "", "events": _finish()}
 
-# ------------------------------------------------------------------ nhân bản và xem trước
+# ------------------------------------------------------------------ cloning and preview
 
 func clone():
 	var c = get_script().new()
@@ -1980,8 +1980,8 @@ func clone():
 	c._pending = _pending.duplicate(true)
 	return c
 
-## Dự báo chính xác (chạy thử trên bản sao) kết quả đòn đánh sắp tới của cả hai phe.
-## Trả về {lanes:[{mine:{}, theirs:{}, arrival:""}], win, lose, hp_after:[p,e]}
+## Exact forecast (simulated on a copy) of the coming attacks of both sides.
+## Returns {lanes:[{mine:{}, theirs:{}, arrival:""}], win, lose, hp_after:[p,e]}
 func preview() -> Dictionary:
 	var res := {"lanes": [], "win": false, "lose": false, "hp_after": [hp[P], hp[E]]}
 	for l in CELLS:
@@ -2022,9 +2022,9 @@ func preview() -> Dictionary:
 	res["hp_after"] = [c.hp[P], c.hp[E]]
 	return res
 
-# ------------------------------------------------------------------ mô tả
+# ------------------------------------------------------------------ descriptions
 
-## Tiến độ tiến hoá cho tooltip.
+## Evolution progress for the tooltip.
 func evolution_progress(u: Dictionary) -> String:
 	var opts: Array = []
 	for e in Defs.EVO:

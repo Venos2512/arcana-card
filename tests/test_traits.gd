@@ -1,9 +1,9 @@
 extends RefCounted
-## Đặc tính, truyền đặc tính, đột biến, độc, tiến hoá.
+## Traits, trait transfer, mutations, poison, evolution.
 const H = preload("res://tests/helpers.gd")
 const Defs = preload("res://core/defs.gd")
 
-# ---------------------------------------------------------------- truyền đặc tính
+# ---------------------------------------------------------------- trait transfer
 
 func test_only_marked_donors_innate_transfer(t) -> void:
 	var b := H.battle()
@@ -20,7 +20,7 @@ func test_only_marked_donors_innate_transfer(t) -> void:
 
 func test_inherited_traits_never_transfer(t) -> void:
 	var b := H.battle()
-	var bat := b.debug_place(0, 0, "bat", {"slots": ["venom", ""]})   # Dơi có Nọc Độc thừa hưởng
+	var bat := b.debug_place(0, 0, "bat", {"slots": ["venom", ""]})   # Bat with an inherited Venom
 	var viper := b.debug_place(0, 1, "viper", {"slots": ["lifesteal", "predator"]})
 	var wolf_c := H.card(b, "wolf")
 	t.eq(b.transfer_options(wolf_c, [bat["uid"]]), ["lifesteal"], "chỉ Hút Máu bẩm sinh, không có Nọc Độc thừa hưởng")
@@ -87,7 +87,7 @@ func test_slot_full_cancel_transfer(t) -> void:
 	t.check(r["ok"], "huỷ truyền: vẫn triệu hồi")
 	t.eq(b.unit_at(0, 0)["slots"], ["hard_shell", "breed"], "giữ nguyên")
 
-# ---------------------------------------------------------------- đột biến
+# ---------------------------------------------------------------- mutations
 
 func test_mutation_offered_for_pair(t) -> void:
 	var b := H.battle()
@@ -129,7 +129,7 @@ func test_mutation_decline_keeps_plain_transfer(t) -> void:
 func test_mutation_full_slots_partner_inside_no_forced_replacement(t) -> void:
 	var b := H.battle()
 	var viper := b.debug_place(0, 0, "viper")
-	var wolf := H.card(b, "wolf", ["hard_shell", "lifesteal"])   # đầy, cặp nằm ở ô 1; "ô thứ ba" là Mai Cứng
+	var wolf := H.card(b, "wolf", ["hard_shell", "lifesteal"])   # full, the pair sits in slot 1; the "third slot" is Hard Shell
 	var plan := b.transfer_plan(wolf, "venom")
 	t.check(plan["mutation"], "có đột biến")
 	t.eq(plan["mut_slot"], 1, "chiếm ô của thành viên cặp, không ép thay ô khác")
@@ -140,7 +140,7 @@ func test_mutation_full_slots_partner_inside_no_forced_replacement(t) -> void:
 func test_mutation_full_slots_innate_partner_needs_slot_choice(t) -> void:
 	var b := H.battle()
 	var viper := b.debug_place(0, 0, "viper")
-	var bat := H.card(b, "bat", ["hard_shell", "breed"])   # Dơi bẩm sinh Hút Máu, đầy ô, nhận Nọc Độc
+	var bat := H.card(b, "bat", ["hard_shell", "breed"])   # Bat with innate Lifesteal, slots full, receives Venom
 	var plan := b.transfer_plan(bat, "venom")
 	t.check(plan["mutation"], "có đột biến")
 	t.eq(plan["mut_slot"], -1, "không còn ô trống: phải chọn ô")
@@ -164,7 +164,7 @@ func test_mutation_undiscovered_vs_discovered_data(t) -> void:
 	t.check(Defs.MUTATION_HINT != "", "có câu đố")
 	t.check(Defs.CREATURES["wolf"]["part"] != "", "có bộ phận cơ thể")
 
-# ---------------------------------------------------------------- độc
+# ---------------------------------------------------------------- poison
 
 func test_poison_two_ticks_then_ends(t) -> void:
 	var b := H.battle()
@@ -182,11 +182,11 @@ func test_poison_refresh_not_stack(t) -> void:
 	var b := H.battle()
 	b.debug_place(0, 0, "viper")
 	var e := b.debug_place(1, 0, "grave_warden")
-	b.end_turn()   # Rắn đánh: -1, độc; tick đầu lượt địch -1; Gác Mộ đánh lại
+	b.end_turn()   # Viper hits: -1, poison; tick at the start of the enemy turn -1; the Grave Warden hits back
 	var u := b.unit(e["uid"])
 	t.eq(u["hp"], 3, "5 -1 đòn -1 độc")
 	t.eq(u["poison"]["turns"], 1, "còn 1")
-	b.end_turn()   # Rắn đánh tiếp: làm mới về 2, rồi tick -> 1
+	b.end_turn()   # Viper hits again: refreshed to 2, then ticks -> 1
 	u = b.unit(e["uid"])
 	t.eq(u["hp"], 1, "mỗi lượt đúng 1 độc, không cộng dồn")
 	t.eq(u["poison"]["turns"], 1, "làm mới về 2 rồi tick còn 1")
@@ -229,7 +229,7 @@ func test_venom_on_summoner(t) -> void:
 	b.end_turn()
 	t.eq(b.hp[1], 10 - 1 - 1, "đòn 1 + tick đầu lượt địch 1")
 	t.check(b.summoner_poison[1] != null, "triệu hồi sư nhiễm độc")
-	b.end_turn()   # đánh lại: làm mới, tick
+	b.end_turn()   # hit again: refresh, tick
 	t.eq(b.hp[1], 10 - 1 - 1 - 1 - 1, "đòn + tick mỗi lượt")
 
 func test_lifesteal_heals_on_strike_damage_not_blocked(t) -> void:
@@ -237,7 +237,7 @@ func test_lifesteal_heals_on_strike_damage_not_blocked(t) -> void:
 	b.hp[0] = 8
 	b.debug_place(0, 0, "bat")
 	b.debug_place(0, 1, "bat")
-	b.debug_place(1, 1, "turtle")      # đòn đầu bị chặn: không hồi
+	b.debug_place(1, 1, "turtle")      # first hit blocked: no heal
 	b.end_turn()
 	t.eq(b.hp[0], 9, "chỉ Dơi lane 0 (đánh triệu hồi sư) hồi 1; Dơi lane 1 bị chặn")
 
@@ -259,7 +259,7 @@ func test_predator(t) -> void:
 	t.check(not b.unit(hurt["uid"])["alive"], "bị thương 4 máu: +1 công = 4, hạ gục")
 
 func test_breed_only_on_sacrifice(t) -> void:
-	pass   # đã kiểm ở test_ritual.test_chuot_child_only_when_sacrificed
+	pass   # already covered by test_ritual.test_rat_child_only_when_sacrificed
 
 func test_haunt_on_combat_death(t) -> void:
 	var b := H.battle()
@@ -272,7 +272,7 @@ func test_haunt_on_combat_death(t) -> void:
 			ghosts += 1
 	t.eq(ghosts, 2, "hai Hồn Quạ sau khi Quạ chết")
 
-# ---------------------------------------------------------------- Tơ Choáng
+# ---------------------------------------------------------------- Stun Web
 
 func test_stun_timing_opposite_on_entry(t) -> void:
 	var b := H.battle()
@@ -304,14 +304,14 @@ func test_stun_timing_first_arrival_later(t) -> void:
 	t.eq(n["hp"], 4, "kẻ đến đầu tiên bị choáng nên không đánh trong lượt tới")
 	t.check(not n["web"], "tơ đã dùng (một lần)")
 	t.eq(H.count_ev(evs, "attack_skipped"), 1, "bỏ đòn")
-	# kẻ thứ hai tới đối diện không bị choáng nữa
+	# the second enemy to arrive opposite is not stunned any more
 	b.unit_at(1, 2)["hp"] = 0
 	b.board[1][2] = 0
 	b.queue.append({"qid": 99, "id": "grave_warden", "lane": 2})
 	b.end_turn()
 	t.eq(b.unit_at(0, 2)["hp"], 3, "Nhện bị đánh: kẻ thứ hai không bị choáng")
 
-# ---------------------------------------------------------------- Huyết Độc & tiến hoá
+# ---------------------------------------------------------------- Blood Venom & evolution
 
 func test_blood_venom_heal_only_from_poison_not_strike(t) -> void:
 	var b := H.battle()
@@ -380,7 +380,7 @@ func test_evolution_after_first_poison_damage_next_player_turn(t) -> void:
 	t.eq(u["slots"], ["blood_venom", "hard_shell"], "đột biến và ô khác được giữ")
 	t.check(not ("predator" in u["innate"]), "không còn Săn Mồi")
 	t.check(cdx.has("evolutions", "plague_wolf"), "ghi Cổ thư")
-	# thứ tự: tick độc trước, rồi bắt đầu lượt người, rồi tiến hoá
+	# order: poison ticks first, then the player turn starts, then evolution
 	var i_tick := -1
 	var i_turn := -1
 	var i_evo := -1
@@ -397,7 +397,7 @@ func test_evolution_after_first_poison_damage_next_player_turn(t) -> void:
 func test_no_evolution_without_poison_damage(t) -> void:
 	var b := H.battle()
 	var s := b.debug_place(0, 0, "wolf", {"slots": ["blood_venom", ""]})
-	b.debug_place(1, 0, "bone_thrall", {"hp": 3})   # chết ngay vì đòn 3: không có độc nào
+	b.debug_place(1, 0, "bone_thrall", {"hp": 3})   # dies right away from hit 3: no poison at all
 	b.end_turn()
 	t.eq(b.unit(s["uid"])["id"], "wolf", "chưa tiến hoá")
 	t.check(not b.unit(s["uid"])["evolve_ready"], "chưa sẵn sàng")

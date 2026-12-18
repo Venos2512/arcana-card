@@ -1,8 +1,8 @@
 extends Control
-## Bản prototype khối cơ bản để chỉnh gameplay. Toàn bộ luật nằm ở res://core (battle.gd, defs.gd, run_state.gd);
-## file này chỉ vẽ trạng thái bằng các khối màu và chuyển thao tác chuột thành lệnh luật.
+## Block-based prototype for tuning gameplay. All rules live in res://core (battle.gd, defs.gd, run_state.gd);
+## this file only draws the state as coloured blocks and turns mouse input into rule commands.
 ##
-## Chạy: Godot 4.7 mở thư mục này. Tham số: -- --seed=N  (cố định seed)   -- --selftest  (bot tự chơi qua UI, thoát 0/1)
+## Run: open this folder in Godot 4.7. Args: -- --seed=N  (fixed seed)   -- --selftest  (bot plays through the UI, exits 0/1)
 
 const Defs = preload("res://core/defs.gd")
 const Battle = preload("res://core/battle_grid.gd")
@@ -15,7 +15,7 @@ const CELLS := 20
 const CELL := Vector2(206, 69)
 const CARD := Vector2(112, 148)
 const ROW_NAMES := ["Hậu địch", "Tiền địch", "Giữa", "Tiền bạn", "Hậu bạn"]
-## Màn ngang 1280x720, bố cục như bản 4 làn: bàn dọc (địch trên, bạn dưới) bên trái, tay bài dưới, chi tiết bên phải.
+## Landscape 1280x720, laid out like the 4-lane version: vertical board (enemy top, you bottom) on the left, hand below, details on the right.
 const C_MID := Color(0.22, 0.2, 0.27)
 
 const C_EMPTY := Color(0.19, 0.19, 0.21)
@@ -41,13 +41,13 @@ var seed_value := 1
 var state := "idle"            # idle | card | move | spell
 var sel_cid := -1
 var sacs: Array = []
-var targets: Array = []        # mục tiêu thẻ phép đã chọn
-var deck_pile: Dictionary      # bộ bài chính: {root, front, layers, count, sub, col, kind}
-var acolyte_pile: Dictionary       # bộ Tín Đồ (vô hạn)
+var targets: Array = []        # spell targets chosen so far
+var deck_pile: Dictionary      # main deck: {root, front, layers, count, sub, col, kind}
+var acolyte_pile: Dictionary       # Acolyte deck
 var move_uid := -1
 var busy := false
 var selftest := false
-var _plan: Dictionary = {}     # hành động bot đang thực hiện (selftest)
+var _plan: Dictionary = {}     # action the bot is currently performing (selftest)
 
 var enemy_l: Label
 var player_l: Label
@@ -63,7 +63,7 @@ var modal: ColorRect
 var modal_box: VBoxContainer
 var _modal_result := ""
 
-# ------------------------------------------------------------------ khởi động
+# ------------------------------------------------------------------ startup
 
 var _fonts_keep: Array[FontFile] = []
 
@@ -74,7 +74,7 @@ func _ready() -> void:
 		var f: FontFile = load("res://assets/fonts/BeVietnamPro-%s.ttf" % fp)
 		f.fallbacks = syms
 		_fonts_keep.append(f)  # hold a ref so the cached font (with fallbacks) isn't freed
-	# Card không đặt gui/theme/custom_font cho cả project, nên gắn font mặc định ngay trên màn prototype.
+	# The project sets no gui/theme/custom_font, so attach the default font right on the prototype screen.
 	theme = Theme.new()
 	theme.default_font = _fonts_keep[0]
 	seed_value = randi() % 90000 + 1
@@ -98,18 +98,18 @@ func _ready() -> void:
 		_take_shot.call_deferred()
 
 var _shot_path := ""
-var _animbot := false  # bot tự chơi nhưng giữ hoạt ảnh, chụp ảnh định kỳ vào shots/anim_*.png
+var _animbot := false  # the bot plays but keeps animations, saving periodic screenshots to shots/anim_*.png
 
 func _anim_shots() -> void:
 	for i in 40:
 		await get_tree().create_timer(0.23, true, false, true).timeout
 		get_viewport().get_texture().get_image().save_png("res://shots/anim_%02d.png" % i)
 
-## Chụp màn hình rồi thoát (dùng để kiểm tra bố cục): -- --shot=đường_dẫn.png
+## Take a screenshot and quit (for checking the layout): -- --shot=path.png
 func _take_shot() -> void:
 	while battle == null:
 		await get_tree().process_frame
-	# chọn thẻ đầu tiên chơi được để ảnh có trạng thái chọn
+	# select the first playable card so the shot shows a selection state
 	for c in battle.hand:
 		if battle.can_play_card(c["cid"])["ok"] and battle.card_cost(c) > 0:
 			click_card(c["cid"])
@@ -123,7 +123,7 @@ func _new_run(s: int) -> void:
 	seed_value = s
 	run = RunState.new()
 	run.battle_script = Battle
-	# Vòng roguelike: 3 chặng, bản đồ nhánh, máu giữ qua trận (docs/DESIGN.md)
+	# Roguelike run: 3 acts, branching map, HP carried between battles (docs/DESIGN.md)
 	run.start_rogue(seed_value, null)
 	log_l.clear()
 	_set_info("", "[color=#999]Rê chuột lên thẻ, sinh vật hoặc ô để xem chi tiết.\nBấm [b]?[/b] để xem luật.[/color]")
@@ -147,7 +147,7 @@ func _restart_battle() -> void:
 	_log("[color=#aaa]— Chơi lại trận —[/color]")
 	_start_battle()
 
-# ------------------------------------------------------------------ vòng roguelike (bản đồ, Lửa Trại, Chợ Đêm, Sự Kiện)
+# ------------------------------------------------------------------ roguelike run (map, Campfire, Night Market, Events)
 
 func _run_line() -> String:
 	return "Chặng %d/3 %s · Tầng %d/%d · ♥ %d/%d · Đồng %d · Bộ bài %d" % [mini(run.act + 1, 3), Defs.ACTS[mini(run.act, 2)]["name"],
@@ -171,7 +171,7 @@ func _card_label(c: Dictionary) -> String:
 		s += " [" + ", ".join(extra) + "]"
 	return s
 
-## Điều khiển các màn ngoài trận cho tới khi vào trận hoặc hết ván.
+## Drives the out-of-battle screens until a battle starts or the run ends.
 func _flow() -> void:
 	busy = true
 	while true:
@@ -302,7 +302,7 @@ func _deck_options(filter: Callable) -> Array:
 			out.append({"id": str(c["cid"]), "card": c, "label": _card_tags(c)})
 	return out
 
-## Sơ đồ chặng: các tầng từ dưới lên (trùm trên cùng). Tầng hiện tại nhấp được, tầng đã qua làm mờ.
+## Act map: floors from bottom to top (boss on top). The current floor is clickable, past floors are dimmed.
 func _map_view() -> Control:
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", 8)
@@ -393,7 +393,7 @@ func _reward_text(id: String) -> String:
 	var pr2 := ("Huyết Giá %d ♥" % hc) if hc > 0 else ("hiến tế %d" % d["cost"])
 	return "%s · %s · %d/%d · %s" % [d["name"], pr2, d["atk"], d["hp"], _traits_line(d["innate"], [])]
 
-# ------------------------------------------------------------------ dựng giao diện
+# ------------------------------------------------------------------ UI construction
 
 func _build_ui() -> void:
 	get_window().content_scale_size = Vector2i(1280, 720)
@@ -416,7 +416,7 @@ func _build_ui() -> void:
 	left.add_theme_constant_override("separation", 6)
 	root.add_child(left)
 
-	# thanh trên
+	# top bar
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 8)
 	left.add_child(top)
@@ -430,7 +430,7 @@ func _build_ui() -> void:
 	turn_l = _label("", 14, Color(0.8, 0.8, 0.8))
 	top.add_child(turn_l)
 
-	# bàn: hàng chờ, hậu địch ... hậu bạn
+	# board: queue, enemy back ... your back
 	var grid := GridContainer.new()
 	grid.columns = LANES + 1
 	grid.add_theme_constant_override("h_separation", 6)
@@ -463,7 +463,7 @@ func _build_ui() -> void:
 			grid.add_child(b)
 			cells["c%d" % c] = b
 
-	# người chơi + dự báo + kết thúc lượt
+	# player + forecast + end turn
 	var mid := HBoxContainer.new()
 	mid.add_theme_constant_override("separation", 14)
 	left.add_child(mid)
@@ -478,7 +478,7 @@ func _build_ui() -> void:
 	end_btn.custom_minimum_size = Vector2(200, 34)
 	mid.add_child(end_btn)
 
-	# tay bài + hai bộ bài (bộ bài chính, Tín Đồ) bên phải
+	# hand + the two decks (main deck, Acolytes) on the right
 	var hand_row := HBoxContainer.new()
 	hand_row.add_theme_constant_override("separation", 10)
 	left.add_child(hand_row)
@@ -496,7 +496,7 @@ func _build_ui() -> void:
 	hand_box.add_theme_constant_override("h_separation", 6)
 	sc.add_child(hand_box)
 
-	# cột phải: nút, nhắc, chi tiết, nhật ký
+	# right column: buttons, prompt, details, log
 	var right := VBoxContainer.new()
 	right.custom_minimum_size = Vector2(300, 0)
 	right.add_theme_constant_override("separation", 6)
@@ -513,7 +513,7 @@ func _build_ui() -> void:
 	prompt_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	prompt_l.custom_minimum_size = Vector2(0, 44)
 	right.add_child(prompt_l)
-	# khung thông tin: tranh + tên + chỉ số + đặc tính (hiện khi rê chuột)
+	# info panel: art + name + stats + traits (shown on hover)
 	info_box = PanelContainer.new()
 	info_box.add_theme_stylebox_override("panel", _flat(Color(0.15, 0.15, 0.17), Color(0.3, 0.3, 0.33), 1, 8))
 	info_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -548,7 +548,7 @@ func _build_ui() -> void:
 	fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(fx)
 
-	# hộp thoại
+	# dialog
 	modal = ColorRect.new()
 	modal.color = Color(0, 0, 0, 0.6)
 	modal.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -603,7 +603,7 @@ func _show_deck() -> void:
 	await ask("Bộ bài (%d)" % run.deck.size(), "", opts, "deck", true)
 	busy = false
 
-## Nhãn ngắn dưới thẻ: Dấu, khế ước, nâng cấp.
+## Short tags under a card: Mark, pacts, upgrades.
 func _card_tags(c: Dictionary) -> String:
 	var t: Array = []
 	if c.get("marked", false):
@@ -710,13 +710,13 @@ func _art_rect(id: String, mutated: bool, sz: Vector2) -> Control:
 	tr.custom_minimum_size = sz
 	frame.add_child(tr)
 	if tr.texture == null and Defs.CREATURES.has(id):
-		# chưa có tranh: hiện số La Mã của lá bài
+		# no art yet: show the card's Roman numeral
 		var nl := _txt(String(Defs.CREATURES[id].get("numeral", "?")), 18 if sz.y > 30 else 11, Color(0.8, 0.7, 0.5), true, HORIZONTAL_ALIGNMENT_CENTER)
 		nl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		frame.add_child(nl)
 	return frame
 
-## Ô cost: đỏ = số máu hiến tế, xanh = miễn phí, tím "♥N" = Huyết Giá (máu Triệu Hồi Sư).
+## Cost badge: red = blood to sacrifice, green = free, purple "♥N" = Blood Price (summoner HP).
 func _cost_badge(cost: int, small := false, hp_cost := 0) -> Control:
 	var p := PanelContainer.new()
 	if hp_cost > 0:
@@ -753,7 +753,7 @@ func _stat_row(atk: int, hp: int, max_hp: int, fsize: int, dark: bool, hurt := f
 	row.add_child(_txt(hp_t, fsize, Color(1, 0.35, 0.3) if hurt else ch, true))
 	return row
 
-## Thẻ trên tay: [cost | tên] / hình / đặc tính / [⚔ công  ♥ máu]
+## Card in hand: [cost | name] / art / traits / [⚔ attack  ♥ HP]
 func _fill_card(p: PanelContainer, c: Dictionary, playable: bool, selected: bool) -> void:
 	_clear(p)
 	if Defs.is_spell(c["id"]):
@@ -825,8 +825,8 @@ func _fill_spell(p: PanelContainer, c: Dictionary, playable: bool, selected: boo
 		p.modulate = Color(1, 1, 1, 0.75)
 	_ignore_mouse(v)
 
-## Sinh vật trên bàn: [hình | tên / ⚔ ♥ / đặc tính / trạng thái / dự báo]
-## Sinh vật trên bàn (ô thấp, rộng): [hình | tên ... ⚔ ♥ / đặc tính · trạng thái / dự báo]
+## Creature on the board: [art | name / ⚔ ♥ / traits / status / forecast]
+## Creature on the board (short, wide cell): [art | name ... ⚔ ♥ / traits · status / forecast]
 func _fill_unit(p: PanelContainer, u: Dictionary, strike: Dictionary) -> void:
 	_clear(p)
 	var h := HBoxContainer.new()
@@ -891,7 +891,7 @@ func _fill_queue(p: PanelContainer, qs: Array, strike: String) -> void:
 	h.add_child(_txt("⚔ %d  ♥ %d" % [d["atk"], d["hp"]], 12, Color(1, 0.8, 0.7), true))
 	_ignore_mouse(h)
 
-## Công cộng thêm (Yểm Trợ, Nến, Bầy Đàn). Ngoài hoạt ảnh dùng luật thật; trong hoạt ảnh chỉ tính Yểm Trợ theo mô hình hiển thị.
+## Attack bonus (Support, Candle, Swarm). Outside animations use the real rules; during animations only Support, from the display model.
 func _v_bonus(u: Dictionary) -> int:
 	if u["atk"] <= 0 and not battle.has_trait(u, "moth") and not battle.has_trait(u, "swarm"):
 		return 0
@@ -899,7 +899,7 @@ func _v_bonus(u: Dictionary) -> int:
 		return battle.bonus(u)
 	return _v_support(u)
 
-## Ô nghi lễ theo mô hình hiển thị ("" nếu không có; Nến đã tắt vẫn trả "nen").
+## Ritual tile from the display model ("" if none; a snuffed Candle still returns "candle").
 func _v_tile(c: int) -> String:
 	var ts: Dictionary = battle.tiles if _view.is_empty() else _view.get("tiles", battle.tiles)
 	return ts[c]["id"] if ts.has(c) else ""
@@ -917,7 +917,7 @@ func _v_tile_data(c: int) -> Dictionary:
 	var ts: Dictionary = battle.tiles if _view.is_empty() else _view.get("tiles", battle.tiles)
 	return ts.get(c, {})
 
-## Yểm Trợ theo mô hình hiển thị: đồng minh đứng ngay phía sau cùng làn.
+## Support from the display model: an ally standing right behind in the same lane.
 func _v_support(u: Dictionary) -> int:
 	if not Battle.SUPPORT or u["atk"] <= 0:
 		return 0
@@ -949,7 +949,7 @@ func _status_list(u: Dictionary) -> String:
 		st.append("Mượn")
 	return " · ".join(st)
 
-# ------------------------------------------------------------------ vẽ trạng thái
+# ------------------------------------------------------------------ drawing the state
 
 func _refresh() -> void:
 	if battle == null:
@@ -1090,7 +1090,7 @@ func _refresh() -> void:
 			if border == C_OK or (state == "move" and c in move_ok):
 				_pulse(cell)
 
-	# tay bài
+	# hand
 	_clear(hand_box)
 	_hand_panels.clear()
 	for c in b.hand:
@@ -1116,7 +1116,7 @@ func _refresh() -> void:
 
 const PILE := Vector2(90, CARD.y - 6)
 
-## Một chồng bài: 2 lớp mặt sau xếp lệch + mặt trước (tên, số thẻ, dòng phụ). Nhấp để rút khi được chọn rút.
+## One deck pile: 2 offset card-back layers + a front face (name, card count, sub line). Click to draw when drawing is allowed.
 func _make_pile(title: String, kind: String, col: Color) -> Dictionary:
 	var root := Control.new()
 	root.custom_minimum_size = PILE + Vector2(6, 6)
@@ -1155,7 +1155,7 @@ func _make_pile(title: String, kind: String, col: Color) -> Dictionary:
 	root.mouse_exited.connect(_card_lift.bind(root, false))
 	return {"root": root, "front": front, "layers": layers, "count": cnt, "sub": sub, "col": col, "kind": kind}
 
-## n: số thẻ thật (-1 = vô hạn); active: đang được chọn rút từ chồng này.
+## n: real card count (-1 = unlimited); active: drawing from this pile is currently allowed.
 func _paint_pile(p: Dictionary, n: int, count_text: String, sub_text: String, active: bool) -> void:
 	var col: Color = p["col"]
 	var empty := n == 0
@@ -1296,7 +1296,7 @@ func _prompt() -> String:
 		return "Nhấp một bộ bài cạnh tay bài: Bộ bài hoặc Tín Đồ"
 	return ""
 
-# ------------------------------------------------------------------ chi tiết khi rê chuột
+# ------------------------------------------------------------------ hover details
 
 func _on_cell_hover(c: int) -> void:
 	if battle == null:
@@ -1390,7 +1390,7 @@ func _show_info(id: String, innate: Array, slots: Array, extra: String) -> void:
 	t += "[color=#777][i]%s[/i][/color]" % d.get("flavor", "")
 	_set_info(id, t)
 
-# ------------------------------------------------------------------ nhập liệu
+# ------------------------------------------------------------------ input
 
 func _unhandled_input(e: InputEvent) -> void:
 	if busy or modal.visible:
@@ -1449,7 +1449,7 @@ func click_card(cid: int) -> void:
 	if state == "spell":
 		await _try_cast()
 
-## Thẻ phép: đủ mục tiêu và đủ máu thì tự tung.
+## Spell card: casts automatically once it has enough targets and blood.
 func _try_cast() -> void:
 	var c := battle.find_card(sel_cid)
 	if c.is_empty():
@@ -1558,7 +1558,7 @@ func _try_select_move(u: Dictionary) -> void:
 	move_uid = u["uid"]
 	_refresh()
 
-## Hỏi chuỗi lựa chọn truyền đặc tính / đột biến / ô, rồi chơi thẻ.
+## Ask the chain of trait transfer / mutation / slot choices, then play the card.
 func _place(lane: int) -> void:
 	var card := battle.find_card(sel_cid)
 	var why: String = battle.validate_play(sel_cid, lane, sacs, {})
@@ -1633,7 +1633,7 @@ func _place(lane: int) -> void:
 		return
 	_apply(res["events"])
 
-## Hỏi khế ước cho đột biến / tiến hoá `mut`.
+## Ask for a pact for mutation / evolution `mut`.
 func _ask_pact(who: String, mut: String, cancellable := true) -> String:
 	var opts: Array = []
 	var desc := {"blood": "+1 máu hiến tế", "flesh": "-1⚔  -1♥",
@@ -1665,11 +1665,11 @@ func _end_turn() -> void:
 	_view = _snapshot()
 	_apply(battle.end_turn())
 
-# ------------------------------------------------------------------ hộp thoại
+# ------------------------------------------------------------------ dialogs
 
-## options: [{id, label}]. Trả về id, hoặc "__cancel" nếu cancellable và người chơi huỷ.
-## options: [{id, label, desc?, icon?, col?, card?, disabled?}]. Thẻ (card) vẽ như lá bài, còn lại là ô biểu tượng.
-## Trả về id, hoặc "__cancel" nếu cancellable và người chơi huỷ.
+## options: [{id, label}]. Returns the id, or "__cancel" if cancellable and the player cancels.
+## options: [{id, label, desc?, icon?, col?, card?, disabled?}]. Cards are drawn as cards, everything else as icon tiles.
+## Returns the id, or "__cancel" if cancellable and the player cancels.
 func ask(title: String, body: String, options: Array, kind: String = "", cancellable := true, header: Control = null) -> String:
 	if selftest:
 		return _auto_answer(kind, options)
@@ -1729,7 +1729,7 @@ func ask(title: String, body: String, options: Array, kind: String = "", cancell
 	await modal_done
 	return _modal_result
 
-## Chỉ số ván: thanh máu + Đồng Cổ + số thẻ.
+## Run stats: HP bar + Ancient Coins + card count.
 func _run_chips() -> Control:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)
@@ -1752,7 +1752,7 @@ func _chip(t: String, col: Color) -> Control:
 	p.add_child(_txt(t, 14, col.lightened(0.4), true))
 	return p
 
-## Biểu tượng tròn có ký tự.
+## Round icon with a glyph.
 func _icon(glyph: String, col: Color, sz: float) -> Control:
 	var p := PanelContainer.new()
 	var s := _flat(col.darkened(0.35), col.lightened(0.3), 2, 0)
@@ -1822,7 +1822,7 @@ func _opt_input(e: InputEvent, id: String) -> void:
 	elif e is InputEventScreenTouch and e.pressed:
 		_modal_pick(id)
 
-## Chú thích khi rê chuột lên thẻ trong hộp thoại.
+## Tooltip when hovering a card in a dialog.
 func _card_tip(c: Dictionary) -> String:
 	if Defs.is_spell(c["id"]):
 		return "%s (phép)\n%s" % [Defs.cname(c["id"]), Defs.SPELLS[c["id"]]["text"]]
@@ -1849,10 +1849,10 @@ func _modal_pick(id: String) -> void:
 	modal.visible = false
 	modal_done.emit()
 
-# ------------------------------------------------------------------ áp dụng sự kiện
+# ------------------------------------------------------------------ applying events
 
-## Phát lại sự kiện có hoạt ảnh. Bàn cờ được vẽ từ _view (ảnh chụp trước hành động),
-## cập nhật dần theo từng sự kiện, nên trạng thái giữa chừng luôn đúng.
+## Replays events with animations. The board is drawn from _view (a snapshot taken before the action),
+## updated event by event, so intermediate states are always correct.
 func _apply(events: Array) -> void:
 	if (selftest and not _animbot) or _shot_path != "":
 		for e in events:
@@ -1889,7 +1889,7 @@ func _apply(events: Array) -> void:
 	else:
 		await _resolve_pacts()
 
-## Sinh vật vừa tiến hoá: hỏi khế ước (bắt buộc chọn).
+## A creature just evolved: ask for a pact (choice is mandatory).
 func _resolve_pacts() -> void:
 	while not battle.pending_pacts.is_empty():
 		var uid: int = battle.pending_pacts[0]
@@ -1907,7 +1907,7 @@ func _resolve_pacts() -> void:
 				_log(t)
 		_refresh()
 
-# ---- mô hình hiển thị
+# ---- display model
 
 var fx: Control
 var _view := {}
@@ -1968,7 +1968,7 @@ func _lane_of(uid: int) -> int:
 func _side_of(uid: int) -> int:
 	return _view["units"][uid]["side"] if _view["units"].has(uid) else battle.unit(uid).get("side", 0)
 
-# ---- từng sự kiện
+# ---- individual events
 
 func _play(e: Dictionary) -> void:
 	match e["t"]:
@@ -2176,7 +2176,7 @@ func _play(e: Dictionary) -> void:
 			_refresh()
 			await _banner("THẮNG TRẬN!" if e["winner"] == Battle.P else "THUA TRẬN", Color(1, 0.85, 0.3) if e["winner"] == Battle.P else Color(1, 0.35, 0.3), 1.1)
 
-# ---- hiệu ứng cơ bản
+# ---- basic effects
 
 func _wait(t: float) -> void:
 	await get_tree().create_timer(t).timeout
@@ -2268,7 +2268,7 @@ func _banner(text: String, col: Color, hold: float, row := "e", full := true) ->
 	band.color = Color(0, 0, 0, 0.55)
 	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fx.add_child(band)
-	# băng chữ chạy ngang qua hàng giữa (hoặc hàng chờ cho băng đổi lượt)
+	# text band across the middle row (or the queue row for the turn-change band)
 	var c0: Control = cells["q0"] if row == "q" else cells["c%d" % (2 * LANES)]
 	var c1: Control = cells["q%d" % (LANES - 1)] if row == "q" else cells["c%d" % (3 * LANES - 1)]
 	var grid_rect := Rect2(c0.global_position, c1.global_position + c1.size - c0.global_position)
@@ -2305,7 +2305,7 @@ func _card_lift(p: Control, on: bool) -> void:
 	var t := _tw()
 	t.tween_property(p, "scale", Vector2(1.06, 1.06) if on else Vector2.ONE, 0.12).set_ease(Tween.EASE_OUT)
 
-## Thẻ mới rút trượt vào tay lần lượt.
+## Newly drawn cards slide into the hand one after another.
 func _deal_in(old_hand: Array) -> void:
 	var i := 0
 	for cid in _hand_panels:
@@ -2320,7 +2320,7 @@ func _deal_in(old_hand: Array) -> void:
 		t.tween_property(p, "scale", Vector2.ONE, 0.3).set_delay(0.09 * i).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		i += 1
 
-## Nhấp / Space khi đang chạy hoạt ảnh: tua nhanh x3.
+## Click / Space while an animation runs: fast-forward x3.
 func _input(e: InputEvent) -> void:
 	if _anim and e.is_pressed() and not e.is_echo() and (e is InputEventMouseButton or e is InputEventKey or e is InputEventScreenTouch):
 		Engine.time_scale = 3.0
@@ -2471,7 +2471,7 @@ func _describe(e: Dictionary) -> String:
 			return "[b]=== %s thắng trận ===[/b]" % _who(e["winner"])
 	return ""
 
-# ------------------------------------------------------------------ luồng ván
+# ------------------------------------------------------------------ run flow
 
 func _battle_over() -> void:
 	busy = true
@@ -2535,7 +2535,7 @@ func _battle_over() -> void:
 	else:
 		_new_run(randi() % 90000 + 1)
 
-# ------------------------------------------------------------------ bot tự chơi qua UI (kiểm thử)
+# ------------------------------------------------------------------ bot playing through the UI (testing)
 
 var _selftest_result := ""
 

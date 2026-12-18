@@ -1,5 +1,5 @@
 extends RefCounted
-## Dựng tình huống cho test.
+## Scenario builders for tests.
 const Defs = preload("res://core/defs.gd")
 const Battle = preload("res://core/battle.gd")
 const Codex = preload("res://core/codex.gd")

@@ -1,5 +1,5 @@
 extends RefCounted
-## Nghi lễ triệu hồi: hiến tế, làn đặt chỗ, sinh ra, tràn bàn.
+## Summoning ritual: sacrifices, lane reservation, spawns, full board.
 const H = preload("res://tests/helpers.gd")
 const Defs = preload("res://core/defs.gd")
 
@@ -41,9 +41,9 @@ func test_no_state_change_on_failed_play(t) -> void:
 
 func test_eligibility_at_start_of_turn(t) -> void:
 	var b := H.battle()
-	b.debug_place(0, 0, "acolyte")           # có từ đầu lượt 1
+	b.debug_place(0, 0, "acolyte")           # present since the start of turn 1
 	var turtle := H.card(b, "turtle")
-	b.play_card(turtle["cid"], 2, [])           # vừa chơi lượt này
+	b.play_card(turtle["cid"], 2, [])           # just played this turn
 	var elig := b.eligible_sacrifices()
 	t.eq(elig.size(), 2, "cả sinh vật vừa chơi cũng hiến tế được")
 	var wolf := H.card(b, "wolf")
@@ -74,7 +74,7 @@ func test_spawned_this_turn_not_eligible_next_turn_yes(t) -> void:
 	t.check(c["cid"] > 0, "dummy")
 
 func test_reserved_lane_before_spawns(t) -> void:
-	# Quạ ở làn 1 bị hiến tế để đặt Sói vào CHÍNH làn 1: ma không được chiếm làn đó
+	# the Crow in lane 1 is sacrificed to put the Wolf into lane 1 ITSELF: the ghosts must not take that lane
 	var b := H.battle()
 	var q := b.debug_place(0, 1, "crow")
 	var wolf := H.card(b, "wolf")
@@ -83,7 +83,7 @@ func test_reserved_lane_before_spawns(t) -> void:
 	t.eq(H.lane_id(b, 0, 1), "wolf", "Sói chiếm làn đã đặt chỗ")
 	t.eq(H.lane_id(b, 0, 0), "crow_spirit", "ma trái (gần nhất, trái trước)")
 	t.eq(H.lane_id(b, 0, 2), "crow_spirit", "ma phải")
-	# thứ tự sự kiện: hiến tế -> sinh -> triệu hồi
+	# event order: sacrifice -> spawn -> summon
 	var order: Array = []
 	for e in r["events"]:
 		if e["t"] in ["sacrifice", "spawn", "summon"]:
@@ -93,10 +93,10 @@ func test_reserved_lane_before_spawns(t) -> void:
 func test_spawn_placement_nearest_left_first(t) -> void:
 	var b := H.battle()
 	var q := b.debug_place(0, 1, "crow")
-	b.debug_place(0, 0, "turtle")             # làn trái bị chiếm
+	b.debug_place(0, 0, "turtle")             # left lane taken
 	var wolf := H.card(b, "wolf")
 	b.play_card(wolf["cid"], 1, [q["uid"]])
-	# chỗ trống còn lại: 2, 3. ma 1 -> làn 2 (gần nhất), ma 2 -> làn 3
+	# free cells left: 2, 3. ghost 1 -> lane 2 (nearest), ghost 2 -> lane 3
 	t.eq(H.lane_id(b, 0, 2), "crow_spirit", "gần nhất")
 	t.eq(H.lane_id(b, 0, 3), "crow_spirit", "kế tiếp")
 
@@ -105,7 +105,7 @@ func test_own_former_lane_first_when_target_elsewhere(t) -> void:
 	var q := b.debug_place(0, 1, "crow")
 	var other := b.debug_place(0, 3, "acolyte")
 	var wolf := H.card(b, "wolf")
-	# hiến tế Quạ ở làn 1, đặt Sói vào làn 0
+	# sacrifice the Crow in lane 1, put the Wolf in lane 0
 	b.play_card(wolf["cid"], 0, [q["uid"]])
 	t.eq(H.lane_id(b, 0, 0), "wolf", "Sói ở làn 0")
 	t.eq(H.lane_id(b, 0, 1), "crow_spirit", "ma đầu về làn cũ")
@@ -155,7 +155,7 @@ func test_rat_child_only_when_sacrificed(t) -> void:
 		if u["id"] == "rat_pup":
 			kids += 1
 	t.eq(kids, 1, "hiến tế Chuột sinh Chuột Con")
-	# chết trong chiến đấu: không sinh
+	# died in combat: no spawn
 	var b2 := H.battle()
 	b2.debug_place(0, 0, "rat")
 	b2.debug_place(1, 0, "rot_hound")
@@ -171,7 +171,7 @@ func test_sacrifice_two_frees_lanes_for_spawns(t) -> void:
 	var spider := H.card(b, "spider")
 	var r := b.play_card(spider["cid"], 0, [q["uid"], c["uid"]])
 	t.check(r["ok"], "hiến tế hai")
-	# chỉ có làn 1 trống ngoài làn 0 đã đặt chỗ: 3 hiệu ứng sinh (2 ma + 1 chuột con), 1 chỗ
+	# only lane 1 is free besides the reserved lane 0: 3 spawn effects (2 ghosts + 1 rat pup), 1 slot
 	t.eq(H.count_ev(r["events"], "spawn"), 1, "một chỗ")
 	t.eq(H.count_ev(r["events"], "spawn_vanish"), 2, "hai tan biến")
 	t.eq(H.lane_id(b, 0, 0), "spider", "Nhện ở làn đặt chỗ")
@@ -203,7 +203,7 @@ func test_sacrificed_do_not_return_this_battle(t) -> void:
 	t.eq(b.deck.size(), 0, "không quay lại bộ bài trong trận")
 
 func test_cancellable_no_state_change_until_confirm(t) -> void:
-	# validate_play / transfer_plan / preview không đổi trạng thái; chỉ play_card mới đổi
+	# validate_play / transfer_plan / preview do not change state; only play_card does
 	var b := H.battle()
 	var a := b.debug_place(0, 1, "bat")
 	var wolf := H.card(b, "wolf")

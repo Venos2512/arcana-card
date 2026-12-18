@@ -1,6 +1,6 @@
 extends RefCounted
-## Dữ liệu tĩnh: sinh vật, đặc tính, đột biến, tiến hoá, các đợt kẻ địch.
-## Không có node, không có logic luật (luật nằm ở battle.gd).
+## Static data: creatures, traits, mutations, evolutions, enemy waves.
+## No nodes and no rules logic (the rules live in battle.gd).
 
 const LANES := 4
 const PLAYER_HP := 12
@@ -38,7 +38,7 @@ const CREATURES := {
 		"part": "áo giáp", "enemy": true, "flavor": "Đã đứng đây từ trước khi có nghĩa địa."},
 	"mute_nun": {"name": "Nữ Tu Câm", "atk": 2, "hp": 3, "cost": 0, "innate": [], "marked": false, "numeral": "XVII",
 		"part": "tấm mạng che", "enemy": true, "flavor": "Lời cầu nguyện của bà ta là một nhát dao."},
-	# ---- Giai đoạn 1 (docs/DESIGN.md mục 7). rarity: T thường, H hiếm, C cổ. hp_cost: Huyết Giá (trả máu Triệu Hồi Sư).
+	# ---- Phase 1 (docs/DESIGN.md section 7). rarity: common, rare, ancient. hp_cost: Blood Price (paid with the summoner's HP).
 	"ant": {"name": "Kiến", "atk": 1, "hp": 1, "cost": 0, "innate": ["swarm"], "marked": false, "numeral": "XVIII",
 		"part": "hàm kìm", "rarity": "common", "flavor": "Một con thì nhỏ. Cả tổ thì không."},
 	"moth": {"name": "Thiêu Thân", "atk": 1, "hp": 1, "cost": 0, "innate": ["moth"], "marked": false, "numeral": "XIX",
@@ -61,7 +61,7 @@ const CREATURES := {
 		"part": "cái đầu lìa", "rarity": "ancient", "flavor": "Đêm xuống, đầu nó rời thân đi tìm máu."},
 	"river_serpent": {"name": "Thuồng Luồng", "atk": 4, "hp": 6, "cost": 3, "innate": ["hard_shell"], "marked": false, "numeral": "XXVIII",
 		"part": "vảy lưng", "rarity": "ancient", "flavor": "Nước ngầm dưới hang chảy theo nhịp thở của nó."},
-	# ---- Giai đoạn 2: dạng tiến hoá (cost = giá của loài gốc khi thẻ đã tiến hoá nằm trong bộ bài)
+	# ---- Phase 2: evolved forms (cost = cost of the base species while the evolved card sits in the deck)
 	"shadow_wolf": {"name": "Sói Bóng", "atk": 4, "hp": 3, "cost": 1, "innate": ["predator"], "marked": false, "numeral": "XXIX",
 		"part": "toàn thân", "token": true, "evolved": true, "flavor": "Chỉ còn lại ánh mắt và cái bóng."},
 	"spider_queen": {"name": "Nhện Chúa", "atk": 3, "hp": 5, "cost": 2, "innate": ["stun_web", "spider_nest"], "marked": false, "numeral": "XXX",
@@ -74,7 +74,7 @@ const CREATURES := {
 		"part": "toàn thân", "token": true, "evolved": true, "flavor": "Vương miện của nó làm bằng đuôi của con cháu."},
 	"spiderling": {"name": "Nhện Con", "atk": 1, "hp": 1, "cost": 0, "innate": [], "marked": false, "numeral": "·",
 		"part": "thân mình", "token": true, "flavor": "Trăm con, một ý."},
-	# ---- Giai đoạn 4: kẻ địch chặng 2-3 và tinh anh
+	# ---- Phase 4: act 2-3 enemies and elites
 	"zombie": {"name": "Thây Ma", "atk": 2, "hp": 3, "cost": 0, "innate": [], "marked": false, "numeral": "XXXIV",
 		"part": "lồng ngực", "enemy": true, "flavor": "Đã chết, nhưng chưa ai báo cho nó."},
 	"crypt_bat": {"name": "Dơi Mộ", "atk": 1, "hp": 2, "cost": 0, "innate": [], "marked": false, "numeral": "XXXV",
@@ -93,11 +93,11 @@ const CREATURES := {
 		"part": "thân mềm", "enemy": true, "token": true, "flavor": "Đói."},
 }
 
-## Sinh vật mới của giai đoạn 1 (dùng cho prototype: bộ bài thử và phần thưởng).
+## New phase 1 creatures (used by the prototype: test deck and rewards).
 const NEW_CREATURES := ["ant", "moth", "root_worm", "toad", "goat", "black_cat", "root_stag", "owl",
 	"cave_bear", "flying_head", "river_serpent"]
 
-## Ô nghi lễ (địa hình). Chặng 1: Nến, Bàn Thờ, Đất Thánh, Cột Đá.
+## Ritual tiles (terrain). Act 1: Candle, Altar, Holy Ground, Pillar.
 const TILES := {
 	"candle": {"name": "Nến", "short": "Nến", "text": "Sinh vật đứng kề (trên/dưới/trái/phải) được +1 công, cả hai phe. Sinh vật bước lên ô này làm nến tắt."},
 	"altar": {"name": "Bàn Thờ", "short": "Bàn Thờ", "text": "Vật hiến tế đứng trên ô này cho 2 máu thay vì 1."},
@@ -129,19 +129,19 @@ const TRAITS := {
 	"root_antlers": {"name": "Gạc Rễ", "text": "Yểm Trợ của nó cho đồng minh đứng ngay phía trước là +2."},
 	"devour": {"name": "Hấp Thụ", "text": "Khi đồng minh đứng kề bị hiến tế: +1 công đến hết trận."},
 	"corpse_burst": {"name": "Nổ Xác", "text": "Khi chết (không tính hiến tế): gây 1 sát thương lên mọi kẻ địch đứng kề."},
-	# ---- đột biến mới (giai đoạn 2)
+	# ---- new mutations (phase 2)
 	"venom_web": {"name": "Tơ Độc", "text": "Có Tơ Choáng; tơ gây thêm Trúng Độc và giăng lại sau mỗi 3 lượt.", "mutation": true},
 	"stone_nest": {"name": "Tổ Đá", "text": "Có Mai Cứng. Mỗi lần Mai Cứng chặn đòn: sinh Chuột Con ở ô kề trống.", "mutation": true},
 	"hungry_ghost": {"name": "Hồn Đói", "text": "Có Vong Hồn. Hồn sinh ra mang Hút Máu.", "mutation": true},
 	"ambush": {"name": "Rình Rập", "text": "+2 công khi đánh kẻ địch đang Choáng hoặc Trúng Độc.", "mutation": true},
 	"brood_swarm": {"name": "Mẫu Bầy", "text": "Có Sinh Sôi. Chuột Con sinh ra mang Bầy Đàn.", "mutation": true},
 	"fire_soul": {"name": "Hồn Lửa", "text": "Khi chết hoặc bị hiến tế: để lại Nến đang cháy ở ô của nó.", "mutation": true},
-	# ---- đặc tính chỉ có qua tiến hoá
+	# ---- traits only gained through evolution
 	"spider_nest": {"name": "Ổ Nhện", "text": "Khi vào bàn: sinh 2 Nhện Con 1/1 ở ô trống gần nhất.", "evo_only": true},
 	"shell_regrowth": {"name": "Mai Tái Sinh", "text": "Mai Cứng hồi lại đầu mỗi lượt của bạn.", "evo_only": true},
 	"funeral": {"name": "Tang Lễ", "text": "Vong Hồn sinh 3 Hồn thay vì 2.", "evo_only": true},
 	"rat_king": {"name": "Chúa Đàn", "text": "Đầu lượt của bạn: sinh Chuột Con ở ô trống gần nhất.", "evo_only": true},
-	# ---- đặc tính tinh anh
+	# ---- elite traits
 	"kindle": {"name": "Thắp Sáng", "text": "Đầu lượt địch: thắp Nến ở một ô trống kề nó.", "evo_only": true},
 	"brood": {"name": "Ấp Trứng", "text": "Đầu lượt địch (lượt chẵn): sinh Giòi 1/1 ở ô ngay sau nó nếu trống, tối đa 3 con.", "evo_only": true},
 }
@@ -151,12 +151,12 @@ const STATUS := {
 	"stunned": {"name": "Choáng", "text": "Mất đòn đánh kế tiếp."},
 }
 
-## Cặp tương thích -> đột biến.
+## Compatible pair -> mutation.
 const MUTATION_PAIR := ["lifesteal", "venom"]
 const MUTATION_ID := "blood_venom"
 const MUTATION_HINT := "Máu và nọc hoà làm một. Chiếc nanh sẽ rỉ ra thứ độc biết nuôi chủ nhân."
 
-## Tiến hoá: sinh vật gốc + đột biến -> dạng mới.
+## Evolution: base creature + mutation -> new form.
 const EVOLUTIONS := {
 	"wolf": {"needs": "blood_venom", "to": "plague_wolf", "replaces": "predator"},
 }
@@ -166,8 +166,8 @@ const ENEMIES := {
 	1: {"name": "Giám Mục Dịch", "title": "Kẻ rao giảng căn bệnh", "portrait": "portrait_2"},
 }
 
-## Các đợt kẻ địch: scripted[turn-1] = danh sách {lane (0-3), id}. Hết kịch bản thì bốc từ pool (theo seed).
-## Lane ở đây 0-based (làn 1..4 = 0..3).
+## Enemy waves: scripted[turn-1] = list of {lane (0-3), id}. When the script runs out, draw from pool (seeded).
+## Lanes here are 0-based (lanes 1..4 = 0..3).
 const WAVES := {
 	0: {
 		"scripted": [
@@ -193,9 +193,9 @@ const WAVES := {
 
 const REWARD_POOL := ["bat", "wolf", "turtle", "rat", "spider", "crow"]
 
-# =============================================================== Giai đoạn 2: đột biến, khế ước, tiến hoá
+# =============================================================== Phase 2: mutations, pacts, evolutions
 
-## Đột biến: cặp đặc tính -> đột biến. rite = điều kiện Giá Nghi Lễ (cố định theo đột biến).
+## Mutation: trait pair -> mutation. rite = Ritual Price condition (fixed per mutation).
 const MUTATIONS := {
 	"blood_venom": {"pair": ["lifesteal", "venom"], "part": "nanh", "hint": MUTATION_HINT,
 		"rite": "poisoned", "rite_text": "Một vật hiến tế đang Trúng Độc."},
@@ -213,7 +213,7 @@ const MUTATIONS := {
 		"rite": "candle", "rite_text": "Triệu hồi vào ô kề Nến đang cháy."},
 }
 
-## Khế ước khi nhận đột biến hoặc tiến hoá.
+## Pacts taken when gaining a mutation or an evolution.
 const PACTS := {
 	"blood": {"name": "Giá Máu", "text": "+1 máu hiến tế khi triệu hồi (từ lần sau). Chỉ số giữ nguyên."},
 	"flesh": {"name": "Giá Xác", "text": "-1 công và -1 máu ngay lập tức (tối thiểu 0 công / 1 máu). Giá giữ nguyên."},
@@ -221,8 +221,8 @@ const PACTS := {
 }
 const MAX_COST := 4
 
-## Tiến hoá (sân lưới): loài gốc + đột biến -> dạng mới khi đạt mốc.
-## trigger: poison (độc của nó gây sát thương) | kills | stuns | blocks | hits | turns
+## Evolution (grid board): base species + mutation -> new form once the milestone is reached.
+## trigger: poison (its poison deals damage) | kills | stuns | blocks | hits | turns
 const EVO := [
 	{"from": "wolf", "needs": "blood_venom", "to": "plague_wolf", "trigger": "poison", "count": 1},
 	{"from": "wolf", "needs": "ambush", "to": "shadow_wolf", "trigger": "kills", "count": 2},
@@ -240,10 +240,10 @@ static func evo_for(id: String, slots: Array) -> Dictionary:
 			return e
 	return {}
 
-# =============================================================== Giai đoạn 4: thẻ phép
+# =============================================================== Phase 4: spell cards
 
-## target: empty (ô trống hàng 1-4) | own_cell (ô trống của bạn không có Vết Máu) | enemy | own_unit
-##         | two_own (2 sinh vật của bạn) | mid (ô hàng giữa không có địch) | two_empty | none
+## target: empty (empty cell in rows 1-4) | own_cell (your empty cell without a Blood Mark) | enemy | own_unit
+##         | two_own (2 of your creatures) | mid (middle-row cell without an enemy) | two_empty | none
 const SPELLS := {
 	"light_candle": {"name": "Thắp Nến", "cost": 0, "target": "empty", "rarity": "common", "numeral": "Ⅰ′",
 		"text": "Đặt Nến đang cháy lên một ô trống (vĩnh viễn)."},
@@ -271,7 +271,7 @@ const SPELL_TARGETS := {"empty": 1, "own_cell": 1, "enemy": 1, "own_unit": 1, "t
 static func is_spell(id: String) -> bool:
 	return SPELLS.has(id)
 
-# =============================================================== ô nghi lễ chặng 2-3, trùm, vòng roguelike
+# =============================================================== act 2-3 ritual tiles, bosses, roguelike run
 
 const TILES_MORE := {
 	"grave": {"name": "Huyệt Mộ", "short": "Huyệt Mộ", "text": "Sinh vật chết ở đây (không tính hiến tế) để lại 1 Hồn 1/1 Bay cho phe của nó."},
@@ -281,7 +281,7 @@ const TILES_MORE := {
 	"high_ground": {"name": "Gò Cao", "short": "Gò Cao", "text": "Đứng đây đánh như Bay, nhưng mất Yểm Trợ và nhận thêm 1 sát thương mỗi đòn."},
 }
 
-## Trùm: Triệu Hồi Sư địch có kỹ năng báo trước (hiện ở lượt bạn, kích hoạt ở lượt địch cùng vòng).
+## Bosses: the enemy summoner has a telegraphed skill (shown on your turn, fires on the enemy turn of the same round).
 const BOSSES := {
 	"candle_keeper": {"name": "Kẻ Giữ Nến", "hp": 18, "every": 3, "skill": "candles",
 		"skill_text": "Lửa Nến: mỗi Nến đang cháy gây 1 sát thương lên sinh vật của bạn đứng kề."},
@@ -302,9 +302,9 @@ const ACTS := [
 ]
 
 const RUN_HP := 30
-## Thắng trận hồi một ít máu (cân bằng: máu giữ qua trận hao quá nhanh). Hạ trùm: hồi đầy khi sang chặng.
+## Winning a battle heals a little (balance: HP carried between battles drained too fast). Beating a boss: full heal on the next act.
 const WIN_HEAL := 3
-## Quân dự bị của địch mỗi trận (hết quân + sạch bàn = thắng).
+## Enemy reserve troops per battle (no troops left + empty board = win).
 const ARMY := {"battle": 8, "elite": 8, "boss": 12}
 const ENEMY_HP_NORMAL := 14
 const ENEMY_HP_ELITE := 15
@@ -337,7 +337,7 @@ static func rarity(id: String) -> String:
 		return ""
 	return "rare" if id == "spider" else "common"
 
-## Mọi thẻ người chơi có thể nhận theo độ hiếm.
+## Every card the player can get, by rarity.
 static func pool_of(r: String) -> Array:
 	var out: Array = []
 	for id in CREATURES:
@@ -348,7 +348,7 @@ static func pool_of(r: String) -> Array:
 			out.append(id)
 	return out
 
-## Giá, chỉ số của một thẻ trong bộ bài (tính khế ước, nâng cấp Lửa Trại, mất mạng Chín Mạng).
+## Cost and stats of a deck card (includes pacts, Campfire upgrades, lives lost to Nine Lives).
 static func card_stats(card: Dictionary) -> Dictionary:
 	var id: String = card["id"]
 	if SPELLS.has(id):

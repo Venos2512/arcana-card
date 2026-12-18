@@ -1,5 +1,5 @@
 extends SceneTree
-## godot --headless --path . -s tests/run_tests.gd   (thoát mã khác 0 nếu có test hỏng)
+## godot --headless --path . -s tests/run_tests.gd   (exits non-zero if any test fails)
 
 const FILES := [
 	"res://tests/test_rules.gd",

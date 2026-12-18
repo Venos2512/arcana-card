@@ -1,7 +1,7 @@
 extends RefCounted
-## Giai đoạn 2-4 (docs/DESIGN.md): đột biến + khế ước, tiến hoá, thẻ phép, rút bài kiểu chọn,
-## ô nghi lễ chặng 2-3, trùm, tinh anh, vòng roguelike.
-## Ô = hàng*4 + làn. Hàng 0 hậu địch, 1 tiền địch, 2 giữa, 3 tiền bạn, 4 hậu bạn.
+## Phases 2-4 (docs/DESIGN.md): mutations + pacts, evolutions, spell cards, choose-style drawing,
+## act 2-3 ritual tiles, bosses, elites, roguelike run.
+## Cell = row*4 + lane. Row 0 enemy back, 1 enemy front, 2 middle, 3 your front, 4 your back.
 const G = preload("res://core/battle_grid.gd")
 const Defs = preload("res://core/defs.gd")
 const R = preload("res://core/run_state.gd")
@@ -36,7 +36,7 @@ static func count(b, side: int, id: String) -> int:
 			n += 1
 	return n
 
-# ---------------------------------------------------------------- đột biến + khế ước
+# ---------------------------------------------------------------- mutations + pacts
 
 func test_mutation_web_poison_with_pact(t) -> void:
 	var b := gb()
@@ -115,7 +115,7 @@ func test_fire_soul_candle(t) -> void:
 	t.check(b.is_lit_candle(16), "Hồn Lửa: để lại Nến đang cháy")
 	t.eq(count(b, 0, "crow_spirit"), 2, "Hồn Quạ tránh ô Nến, vẫn sinh đủ")
 
-# ---------------------------------------------------------------- tiến hoá
+# ---------------------------------------------------------------- evolutions
 
 func test_turtle_nest_evolves(t) -> void:
 	var b := gb()
@@ -143,7 +143,7 @@ func test_evolution_progress_text(t) -> void:
 	var s := b.debug_place(0, 9, "wolf", {"slots": ["ambush", ""]})
 	t.check(b.evolution_progress(s).contains("0/2"), "tiến độ Sói Bóng 0/2")
 
-# ---------------------------------------------------------------- thẻ phép
+# ---------------------------------------------------------------- spell cards
 
 func test_spell_candle(t) -> void:
 	var b := gb()
@@ -223,7 +223,7 @@ func test_spell_temp_mark(t) -> void:
 	var n := b.debug_card("spider")
 	t.check("predator" in b.transfer_options(n, [s["uid"]]), "Sói có Dấu tạm: truyền được Săn Mồi")
 
-# ---------------------------------------------------------------- rút bài
+# ---------------------------------------------------------------- drawing
 
 func test_draw_choice_and_reshuffle(t) -> void:
 	var b := gb({"draw_mode": "choose", "opening": 3,
@@ -237,7 +237,7 @@ func test_draw_choice_and_reshuffle(t) -> void:
 	t.check(not b.find_card(3).is_empty(), "Thắp Nến quay về tay")
 	t.check(not b.draw_choice("acolyte")["ok"], "mỗi lượt chỉ chọn một lần")
 
-# ---------------------------------------------------------------- ô nghi lễ chặng 2-3
+# ---------------------------------------------------------------- act 2-3 ritual tiles
 
 func test_shadow_hides(t) -> void:
 	var b := gb({"tiles": [{"cell": 12, "id": "darkness"}]})
@@ -294,7 +294,7 @@ func test_roots_grow(t) -> void:
 	b.end_turn()
 	t.eq(b.tile_id(cell), "pillar", "lượt 3: Cột Đá mọc ở ô đã báo")
 
-# ---------------------------------------------------------------- trùm và tinh anh
+# ---------------------------------------------------------------- bosses and elites
 
 func test_boss_candle_keeper(t) -> void:
 	var b := gb({"boss": "candle_keeper", "tiles": [{"cell": 13, "id": "candle"}]})
@@ -349,7 +349,7 @@ func test_elite_maggot_mother(t) -> void:
 	b.end_turn()
 	t.eq(count(b, 1, "maggot"), 1, "Mẹ Giòi đẻ một Giòi ở lượt chẵn")
 
-# ---------------------------------------------------------------- sửa cân bằng (đánh giá thiết kế)
+# ---------------------------------------------------------------- balance fixes (design review)
 
 func test_attack_range(t) -> void:
 	var b := gb()
@@ -411,7 +411,7 @@ func test_shadow_does_not_keep_traits(t) -> void:
 	run.end_battle(b)
 	t.eq(wolf["slots"][0], "", "trốn trong Bóng Tối lúc hết trận: mất đặc tính")
 
-# ---------------------------------------------------------------- vòng roguelike
+# ---------------------------------------------------------------- roguelike run
 
 func test_rogue_start(t) -> void:
 	var run := R.new()

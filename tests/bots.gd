@@ -1,6 +1,6 @@
 extends RefCounted
-## Bot dùng cho mô phỏng và test lộ trình dự kiến. Chỉ gọi API công khai của Battle / RunState,
-## đúng những hàm mà phần nhìn cũng dùng.
+## Bot for simulations and the intended-route tests. Only calls the public API of Battle / RunState,
+## the same functions the view uses.
 
 const Defs = preload("res://core/defs.gd")
 const Battle = preload("res://core/battle.gd")
@@ -8,7 +8,7 @@ const RunState = preload("res://core/run_state.gd")
 
 const TURN_CAP := 60
 
-# ------------------------------------------------------------ tiện ích
+# ------------------------------------------------------------ helpers
 
 static func value_of(id: String) -> float:
 	var d: Dictionary = Defs.CREATURES[id]
@@ -34,7 +34,7 @@ static func combos(items: Array, k: int) -> Array:
 				out.append([items[i], items[j]])
 	return out
 
-## Mối đe doạ ở làn (kẻ địch đang đứng hoặc sắp tới nếu làn trống).
+## Threat in a lane (the enemy standing there, or the one about to arrive if the lane is empty).
 static func lane_threat(b: Battle, lane: int) -> float:
 	var en = b.unit_at(1, lane)
 	if not en.is_empty():
@@ -61,7 +61,7 @@ static func lane_score(b: Battle, lane: int, id: String) -> float:
 		s += d["atk"] * 0.8
 	return s
 
-## Liệt kê mọi hành động chơi thẻ hợp lệ (kèm lựa chọn truyền đặc tính).
+## List every valid card play (including trait transfer choices).
 static func candidates(b: Battle) -> Array:
 	var out: Array = []
 	var elig = b.eligible_sacrifices()
@@ -94,7 +94,7 @@ static func score_action(b: Battle, a: Dictionary) -> float:
 	var s: float = value_of(id)
 	for uid in a["sacs"]:
 		s -= unit_value(b.unit(uid))
-	# Quạ / Chuột sinh thêm
+	# Crow / Rat spawn extras
 	for uid in a["sacs"]:
 		var uu = b.unit(uid)
 		if "haunt" in uu["innate"]:
@@ -108,16 +108,16 @@ static func score_action(b: Battle, a: Dictionary) -> float:
 		else:
 			s += 1.5
 	if d["cost"] == 0 and id == "acolyte":
-		# làm lá chắn 1 máu trước kẻ mạnh nhất và để dành làm vật hiến tế
+		# a 1-HP shield in front of the strongest enemy, kept as a future sacrifice
 		return 1.0 + lane_threat(b, a["lane"]) * 0.9 + (0.4 if not b.unit_at(1, a["lane"]).is_empty() else 0.0)
 	s += lane_score(b, a["lane"], id) * 0.6
-	# lượt đầu và lượt 2 không lãng phí làn hữu ích
+	# turns 1 and 2 do not waste useful lanes
 	return s
 
 static func do_play(b: Battle, a: Dictionary) -> Dictionary:
 	return b.play_card(a["card"]["cid"], a["lane"], a["sacs"], a["transfer"])
 
-# ------------------------------------------------------------ chính sách của một lượt
+# ------------------------------------------------------------ policy for one turn
 
 static func greedy_turn(b: Battle, rng: RandomNumberGenerator, noise: float = 0.0) -> void:
 	for step in 20:
@@ -174,7 +174,7 @@ static func random_turn(b: Battle, rng: RandomNumberGenerator) -> void:
 			tr = {}
 		b.play_card(c["cid"], lane, sacs, tr)
 
-## Lộ trình dự kiến: các lượt đầu theo kịch bản, sau đó chơi tham lam.
+## Intended route: scripted early turns, greedy afterwards.
 static func intended_turn(b: Battle, run: RunState, rng: RandomNumberGenerator) -> void:
 	var bi := run.battle_index
 	if bi == 0 and b.turn == 1:
@@ -215,7 +215,7 @@ static func _scripted_play(b: Battle, card_id: String, sac_id: String, mutate: b
 	b.play_card(card["cid"], best_lane, [sac["uid"]], tr)
 
 static func _free_cards_only(b: Battle) -> void:
-	# Rùa và Chuột miễn phí vào làn tốt nhất
+	# Turtle and Rat go free into the best lane
 	for id in ["turtle", "rat"]:
 		for c in b.hand.duplicate():
 			if c["id"] == id:
@@ -231,7 +231,7 @@ static func _free_cards_only(b: Battle) -> void:
 						best_lane = l
 				b.play_card(c["cid"], best_lane, [], {})
 
-## Tham lam nhưng không hiến tế vật mang đặc tính thừa hưởng quý.
+## Greedy, but never sacrifices a creature carrying a valuable inherited trait.
 static func greedy_turn_protect(b: Battle, rng: RandomNumberGenerator) -> void:
 	for step in 20:
 		var cands := candidates(b)
@@ -245,7 +245,7 @@ static func greedy_turn_protect(b: Battle, rng: RandomNumberGenerator) -> void:
 					skip = true
 			if skip:
 				continue
-			# giữ Rắn/Dơi lượt 1-2 cho lộ trình
+			# keep the Viper/Bat on turns 1-2 for the route
 			var s := score_action(b, a) + rng.randf() * 0.01
 			if s > best_s:
 				best_s = s
@@ -255,9 +255,9 @@ static func greedy_turn_protect(b: Battle, rng: RandomNumberGenerator) -> void:
 		if not do_play(b, best)["ok"]:
 			return
 
-# ------------------------------------------------------------ chạy cả trận / cả ván
+# ------------------------------------------------------------ playing a whole battle / run
 
-## policy: "random" | "greedy" | "intended". Trả về Dictionary kết quả.
+## policy: "random" | "greedy" | "intended". Returns a result Dictionary.
 static func play_battle(b: Battle, run: RunState, policy: String, rng: RandomNumberGenerator) -> Dictionary:
 	b.start()
 	var guard := 0
@@ -294,7 +294,7 @@ static func run_game(seed: int, policy: String, codex) -> Dictionary:
 	if st != "keep":
 		return res
 	res["b1_win"] = true
-	# giữ đặc tính
+	# keep a trait
 	match policy:
 		"intended":
 			var done := false
@@ -320,7 +320,7 @@ static func run_game(seed: int, policy: String, codex) -> Dictionary:
 				var s2: Dictionary = run.survivors[rng.randi_range(0, run.survivors.size() - 1)]
 				run.choose_keep(s2["cid"], s2["traits"][0])
 				res["kept"] = s2["traits"][0]
-	# phần thưởng
+	# reward
 	var pick := 0
 	match policy:
 		"intended":

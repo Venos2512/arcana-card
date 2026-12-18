@@ -1,14 +1,14 @@
 extends RefCounted
-## Mô phỏng nhiều ván roguelike bằng bot để cân bằng (docs/DESIGN.md).
-## Dùng: Sim.run(n, seed0) -> Dictionary số liệu; Sim.report(stats) -> chuỗi.
-## Trong Xogot: chạy tests/sim_rogue_scene.tscn.
+## Simulates many roguelike runs with the bot, for balancing (docs/DESIGN.md).
+## Usage: Sim.run(n, seed0) -> stats Dictionary; Sim.report(stats) -> string.
+## In Xogot: run tests/sim_rogue_scene.tscn.
 
 const G = preload("res://core/battle_grid.gd")
 const R = preload("res://core/run_state.gd")
 const Defs = preload("res://core/defs.gd")
 const BG = preload("res://tests/bots_grid.gd")
 
-## Giá trị ước lượng của một thẻ (bot chọn thưởng / mua).
+## Estimated value of a card (for the bot's reward / shop picks).
 static func card_value(id: String) -> float:
 	if Defs.is_spell(id):
 		return {"bell_toll": 5.0, "link_roots": 3.0, "minor_curse": 3.5, "light_candle": 3.0}.get(id, 2.5)
@@ -36,7 +36,7 @@ static func _new_stats() -> Dictionary:
 static func _acc(d: Dictionary, k: String, v: float) -> void:
 	d[k] = float(d.get(k, 0.0)) + v
 
-## Chơi một ván, cộng dồn số liệu vào st.
+## Play one run and add its numbers to st.
 static func play_one(sd: int, st: Dictionary) -> void:
 	G.ENEMY_HP_BONUS = 4
 	G.BLOOD_MARKS = true
@@ -154,7 +154,7 @@ static func play_one(sd: int, st: Dictionary) -> void:
 	for c in run.deck:
 		st["final_cards"][c["id"]] = int(st["final_cards"].get(c["id"], 0)) + 1
 
-## In diễn biến trận đầu tiên của một ván (dò vì sao bot thua).
+## Print the first battle of a run, step by step (to find out why the bot loses).
 static func trace_first(sd: int) -> String:
 	var L: Array = []
 	G.ENEMY_HP_BONUS = 4

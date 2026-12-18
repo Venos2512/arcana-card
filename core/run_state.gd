@@ -1,25 +1,25 @@
 extends RefCounted
-## Trạng thái cả ván chơi (hai trận): bộ bài, đặc tính giữ lại, Đồng Cổ, phần thưởng.
+## State of a whole run (two battles): deck, kept traits, Ancient Coins, rewards.
 
 const Defs = preload("res://core/defs.gd")
 const Battle = preload("res://core/battle.gd")
-var battle_script = Battle  # đổi sang battle_grid.gd cho sân 3x5
+var battle_script = Battle  # switch to battle_grid.gd for the grid board
 
 var seed_value := 1
 var rng := RandomNumberGenerator.new()
-var deck: Array = []            # thẻ của cả ván: {cid, id, slots, lent}
+var deck: Array = []            # cards of the whole run: {cid, id, slots, lent}
 var coins := 0
 var battle_index := 0
 var phase := "battle"           # battle | keep | reward | won | lost
 var codex = null
-var survivors: Array = []       # ứng viên giữ đặc tính
+var survivors: Array = []       # candidates for keeping a trait
 var rewards: Array = []
 var lent_viper := false
 var kept_note := ""
 var _next_cid := 1
-## Bật ô nghi lễ (địa hình) sinh theo seed cho mỗi trận. Tắt mặc định để giữ số liệu test cũ.
+## Enable seeded ritual tiles (terrain) for each battle. Off by default to keep the old test numbers.
 var terrain := false
-## Bộ thẻ phần thưởng (ngoài Rắn luôn có).
+## Reward card pool (besides the Viper, which is always offered).
 var reward_pool: Array = Defs.REWARD_POOL
 
 func start_run(seed: int, cdx) -> void:
@@ -38,13 +38,13 @@ func start_run(seed: int, cdx) -> void:
 	for id in ["bat", "wolf", "turtle", "rat", "spider", "crow"]:
 		deck.append(_make_card(id))
 
-## Thêm thẻ vào bộ bài của ván (dùng cho prototype).
+## Add a card to the run deck (used by the prototype).
 func add_card(id: String) -> Dictionary:
 	var c := _make_card(id)
 	deck.append(c)
 	return c
 
-# =============================================================== vòng roguelike (docs/DESIGN.md)
+# =============================================================== roguelike run (docs/DESIGN.md)
 ## phase: map | battle | reward | engrave | camp | shop | event | won | lost
 
 var rogue := false
@@ -52,15 +52,15 @@ var hp_run := Defs.RUN_HP
 var max_hp_run := Defs.RUN_HP
 var act := 0
 var floor_i := 0
-var map: Array = []              # map[act][tầng] = [loại nút]
-var node := ""                   # loại nút đang ở
-var stock: Array = []            # Chợ Đêm: [{id, price, sold}]
+var map: Array = []              # map[act][floor] = [node kinds]
+var node := ""                   # kind of the current node
+var stock: Array = []            # Night Market: [{id, price, sold}]
 var event_id := ""
 var remove_count := 0
 var reward_cards: Array = []
 var last_coins := 0
-var note := ""                   # dòng mô tả kết quả gần nhất (cho giao diện)
-var path: Array = []             # path[chặng] = chỉ số nút đã chọn ở từng tầng (vẽ bản đồ)
+var note := ""                   # description of the latest result (for the UI)
+var path: Array = []             # path[act] = index of the node chosen on each floor (for drawing the map)
 var _pre_battle := {}
 
 func start_rogue(sd: int, cdx) -> void:
@@ -156,7 +156,7 @@ func _new_rogue_battle():
 	phase = "battle"
 	return b
 
-## Chơi lại trận hiện tại: khôi phục bộ bài và máu như lúc vào trận.
+## Replay the current battle: restore the deck and HP as they were when the battle began.
 func restore_pre_battle() -> void:
 	if _pre_battle.is_empty():
 		return
@@ -180,7 +180,7 @@ func _rogue_end(b) -> String:
 	elif node == "boss":
 		r = "ancient"
 	reward_cards = _pick_cards(r, 3)
-	# trận thường từ chặng 2: một lựa chọn là thẻ Hiếm
+	# normal battles from act 2 on: one of the choices is a rare card
 	if node == "battle" and act >= 1 and reward_cards.size() > 2:
 		var h := _pick_cards("rare", 1)
 		if not h.is_empty():
@@ -199,7 +199,7 @@ func _pick_cards(r: String, n: int) -> Array:
 		pool.remove_at(k)
 	return out
 
-## Sau trận: đột biến, tiến hoá, khế ước và Dấu giữ vĩnh viễn; đặc tính thừa hưởng chỉ giữ khi sinh vật còn sống.
+## After a battle: mutations, evolutions, pacts and Marks are permanent; inherited traits stay only if the creature survived.
 func _apply_battle_cards(b) -> void:
 	var last := {}
 	for uid in b.units:
@@ -221,7 +221,7 @@ func _apply_battle_cards(b) -> void:
 		if u.get("marked", false):
 			c["marked"] = true
 		var slots: Array = []
-		# trốn trong Bóng Tối lúc hết trận không tính là sống sót (chặn mẹo cất con quý vào ô không bị đánh)
+		# hiding in Darkness when the battle ends does not count as surviving (blocks the trick of parking a valuable creature on an untargetable cell)
 		var survived: bool = u["alive"] and b.tile_id(u["lane"]) != "darkness"
 		for s in u["slots"]:
 			var is_mut: bool = s != "" and Defs.TRAITS.get(s, {}).get("mutation", false)
@@ -236,7 +236,7 @@ func _apply_battle_cards(b) -> void:
 		c["slots"] = slots
 	note = "; ".join(kept + lost)
 
-## i = chỉ số thẻ trong reward_cards, -1 = bỏ qua.
+## i = index in reward_cards, -1 = skip.
 func take_reward(i: int) -> void:
 	if phase != "reward":
 		return
@@ -253,7 +253,7 @@ func find_deck_card(cid: int) -> Dictionary:
 			return c
 	return {}
 
-## Khắc Dấu lên một sinh vật (thưởng tinh anh). cid -1 = bỏ qua.
+## Engrave a Mark on a creature (elite reward). cid -1 = skip.
 func engrave(cid: int) -> void:
 	if phase != "engrave":
 		return
@@ -275,7 +275,7 @@ func _advance() -> void:
 	node = ""
 	phase = "map"
 
-# ---- Lửa Trại
+# ---- Campfire
 
 func camp_heal() -> void:
 	if phase != "camp":
@@ -285,7 +285,7 @@ func camp_heal() -> void:
 	note = "Hồi %d máu." % h
 	_advance()
 
-## Nâng một sinh vật: +1 công, +1 máu vĩnh viễn.
+## Upgrade a creature: +1 attack, +1 HP permanently.
 func camp_upgrade(cid: int) -> void:
 	if phase != "camp":
 		return
@@ -296,7 +296,7 @@ func camp_upgrade(cid: int) -> void:
 		note = "%s +1/+1." % Defs.cname(c["id"])
 	_advance()
 
-## Gỡ khế ước: là việc của lượt ở Lửa Trại (thay cho nghỉ hoặc rèn thẻ), không còn miễn phí.
+## Removing a pact uses the Campfire visit (instead of resting or upgrading); it is no longer free.
 func camp_remove_pact(cid: int, idx: int) -> bool:
 	if phase != "camp":
 		return false
@@ -317,7 +317,7 @@ func camp_leave() -> void:
 	if phase == "camp":
 		_advance()
 
-# ---- Chợ Đêm
+# ---- Night Market
 
 func _gen_shop() -> void:
 	stock = []
@@ -361,7 +361,7 @@ func shop_leave() -> void:
 	if phase == "shop":
 		_advance()
 
-# ---- Sự Kiện
+# ---- Events
 
 func event_choose(opt: String) -> void:
 	if phase != "event":
@@ -403,7 +403,7 @@ func _find(id: String) -> Dictionary:
 			return c
 	return {}
 
-## Sau khi cho phép hiến tế ngay sinh vật vừa triệu hồi, máu Triệu Hồi Sư địch tăng để giữ độ khó.
+## Since creatures can be sacrificed the turn they are summoned, the enemy summoner's HP is raised to keep the difficulty.
 const ENEMY_HP_BY_BATTLE := [10, 10]
 
 func new_battle():
@@ -419,7 +419,7 @@ func new_battle():
 			if not (c in hand_cards):
 				rest.append(c)
 	else:
-		# Sói (bản có đặc tính giữ lại nếu có), Rắn, Dơi, Rùa
+		# Wolf (the copy with a kept trait if there is one), Viper, Bat, Turtle
 		var wolf := {}
 		for c in deck:
 			if c["id"] == "wolf" and (wolf.is_empty() or c["slots"][0] != "" or c["slots"][1] != ""):
@@ -442,7 +442,7 @@ func new_battle():
 	phase = "battle"
 	return b
 
-## Gọi khi trận kết thúc. Trả về "keep" (thắng trận 1), "won", hoặc "lost".
+## Call when a battle ends. Returns "keep" (won battle 1), "won" or "lost".
 func end_battle(b) -> String:
 	if rogue:
 		return _rogue_end(b)
@@ -461,7 +461,7 @@ func end_battle(b) -> String:
 			if not tr.is_empty():
 				survivors.append({"uid": u["uid"], "cid": u["cid"], "id": u["id"], "traits": tr})
 		phase = "keep"
-		# mọi đặc tính thừa hưởng bị mất; chỉ giữ khi người chơi chọn
+		# every inherited trait is lost; it is kept only when the player picks it
 		for c in deck:
 			c["slots"] = ["", ""]
 		return phase
@@ -499,7 +499,7 @@ func _to_reward() -> void:
 		pool[i] = pool[j]
 		pool[j] = t
 	rewards = [{"kind": "card", "id": "viper"}, {"kind": "card", "id": pool[0]}, {"kind": "card", "id": pool[1]}]
-	# xáo thứ tự hiển thị để Rắn không luôn ở vị trí đầu
+	# shuffle the display order so the Viper is not always first
 	var k := rng.randi_range(0, 2)
 	var tmp = rewards[0]
 	rewards[0] = rewards[k]

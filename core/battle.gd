@@ -1,8 +1,8 @@
 extends RefCounted
-## Toàn bộ luật của một trận đấu. Không có node. Mỗi hành động đổi trạng thái và trả về danh sách
-## sự kiện (Dictionary) theo thứ tự để phần nhìn phát lại.
+## All the rules of one battle. No nodes. Every action changes the state and returns a list of
+## events (Dictionary) in order, for the view to replay.
 ##
-## Phe: 0 = người chơi, 1 = kẻ địch. Làn: 0..3 (hiển thị là 1..4).
+## Sides: 0 = player, 1 = enemy. Lanes: 0..3 (shown as 1..4).
 
 const Defs = preload("res://core/defs.gd")
 const P := 0
@@ -15,8 +15,8 @@ var battle_index := 0
 var enemy_name := ""
 var hp := [Defs.PLAYER_HP, Defs.ENEMY_HP]
 var max_hp := [Defs.PLAYER_HP, Defs.ENEMY_HP]
-var board := [[0, 0, 0, 0], [0, 0, 0, 0]]  # uid hoặc 0
-var units := {}                             # uid -> Dictionary (giữ cả đơn vị đã chết)
+var board := [[0, 0, 0, 0], [0, 0, 0, 0]]  # uid or 0
+var units := {}                             # uid -> Dictionary (dead units are kept too)
 var summoner_poison := [null, null]
 var turn := 0
 var phase := "setup"                        # setup | player | enemy | over
@@ -37,7 +37,7 @@ var _next_token_cid := 100000
 var _pending: Array = []
 var _out: Array = []
 
-# ------------------------------------------------------------------ khởi tạo
+# ------------------------------------------------------------------ setup
 
 ## params: seed, battle_index, hand, deck, shuffle (true), start_units, scripted, pool, codex, player_hp, enemy_hp
 func setup(params: Dictionary) -> void:
@@ -91,7 +91,7 @@ func _finish() -> Array:
 func _ev(d: Dictionary) -> void:
 	_out.append(d)
 
-# ------------------------------------------------------------------ truy vấn
+# ------------------------------------------------------------------ queries
 
 func unit(uid: int) -> Dictionary:
 	return units[uid] if units.has(uid) else {}
@@ -158,7 +158,7 @@ func queue_for_lane(lane: int) -> Array:
 			out.append(q)
 	return out
 
-# ------------------------------------------------------------------ tạo đơn vị
+# ------------------------------------------------------------------ unit creation
 
 func _new_unit(id: String, side: int, lane: int, cid: int, slots: Array, born: int) -> Dictionary:
 	var d: Dictionary = Defs.CREATURES[id]
@@ -175,7 +175,7 @@ func _new_unit(id: String, side: int, lane: int, cid: int, slots: Array, born: i
 	board[side][lane] = u["uid"]
 	return u
 
-## Dùng cho test / dựng tình huống.
+## For tests / building scenarios.
 func debug_place(side: int, lane: int, id: String, opts: Dictionary = {}) -> Dictionary:
 	var u := _new_unit(id, side, lane, int(opts.get("cid", -1)), opts.get("slots", ["", ""]), int(opts.get("born", 0)))
 	if opts.has("hp"):
@@ -192,7 +192,7 @@ func debug_card(id: String, slots: Array = ["", ""]) -> Dictionary:
 	hand.append(c)
 	return c
 
-# ------------------------------------------------------------------ lượt người chơi
+# ------------------------------------------------------------------ player turn
 
 func _begin_player_turn() -> void:
 	if phase == "over":
@@ -201,16 +201,16 @@ func _begin_player_turn() -> void:
 	phase = "player"
 	moved = false
 	_ev({"t": "turn_start", "side": P, "turn": turn})
-	# hiệu ứng đầu lượt: độc
+	# start-of-turn effects: poison
 	_tick_poison(P)
 	if phase == "over":
 		return
 	_flush_spawns([])
-	# tiến hoá
+	# evolution
 	for u in units_on(P):
 		if u["evolve_ready"]:
 			_evolve(u)
-	# rút bài
+	# draw
 	if turn >= 2:
 		if deck.size() > 0:
 			var c: Dictionary = deck.pop_front()
@@ -321,7 +321,7 @@ func _web_check_arrival(arr: Dictionary) -> void:
 		arr["stun"] = true
 		_ev({"t": "stun", "uid": arr["uid"], "by": m["uid"], "lane": arr["lane"], "side": E})
 
-# ------------------------------------------------------------------ chiến đấu
+# ------------------------------------------------------------------ combat
 
 func _attack(u: Dictionary) -> void:
 	if phase == "over" or not u["alive"]:
@@ -359,7 +359,7 @@ func _attack(u: Dictionary) -> void:
 	if t["hp"] <= 0:
 		_remove(t, "combat")
 
-## Sau khi đòn đánh gây sát thương: hút máu, độc, lây dịch.
+## After an attack deals damage: lifesteal, poison, contagion.
 func _after_damage(u: Dictionary, target, opp: int) -> void:
 	if phase == "over":
 		return
@@ -423,7 +423,7 @@ func _tick_poison(side: int) -> void:
 			summoner_poison[side] = null
 			_ev({"t": "poison_end", "target": "summoner", "uid": 0, "side": side})
 
-## Độc đã gây sát thương: Huyết Độc hồi máu (kể cả nguồn đã chết); đánh dấu tiến trình tiến hoá.
+## Poison dealt damage: Blood Venom heals (even if the source is dead); count evolution progress.
 func _poison_effects(p: Dictionary) -> void:
 	if p["vampiric"]:
 		_heal(p["src_side"], 1, p["src"], "blood_venom")
@@ -461,7 +461,7 @@ func _end(w: int) -> void:
 	winner = w
 	_ev({"t": "battle_end", "winner": w, "turn": turn})
 
-## Gỡ đơn vị khỏi bàn (chết hoặc hiến tế) và xếp hàng các hiệu ứng sinh ra.
+## Remove a unit from the board (death or sacrifice) and queue the effects it triggers.
 func _remove(u: Dictionary, cause: String) -> void:
 	board[u["side"]][u["lane"]] = 0
 	u["alive"] = false
@@ -516,12 +516,12 @@ func _evolve(u: Dictionary) -> void:
 		codex.record("creatures", evo["to"])
 	_ev({"t": "evolve", "uid": u["uid"], "from": from_id, "to": evo["to"], "unit": _snap(u), "first": first})
 
-# ------------------------------------------------------------------ nghi lễ
+# ------------------------------------------------------------------ ritual
 
 func card_cost(card: Dictionary) -> int:
 	return int(Defs.CREATURES[card["id"]]["cost"])
 
-## Đặc tính có thể truyền từ các người hiến tế (đã chọn) sang thẻ này.
+## Traits that can be passed from the (chosen) sacrifices to this card.
 func transfer_options(card: Dictionary, sac_uids: Array) -> Array:
 	var have := _card_traits(card)
 	var out: Array = []
@@ -532,7 +532,7 @@ func transfer_options(card: Dictionary, sac_uids: Array) -> Array:
 		var def: Dictionary = Defs.CREATURES[d["id"]]
 		if not def["marked"]:
 			continue
-		# chỉ đặc tính BẨM SINH của đơn vị gốc, không bao giờ đặc tính thừa hưởng
+		# only INNATE traits of the source unit, never inherited ones
 		for t in def["innate"]:
 			if t in d["innate"] and not (t in have) and not (t in out):
 				out.append(t)
@@ -547,9 +547,9 @@ func _card_traits(card: Dictionary) -> Array:
 			have.append(t)
 	return have
 
-## Mô tả điều gì xảy ra nếu truyền `trait_id` sang thẻ.
-## plain_slot: ô trống để đặt (>=0) hoặc -1 nếu phải chọn ô để thay (hoặc huỷ).
-## mutation: có đột biến không; mut_slot: ô đột biến chiếm (>=0 tự động) hoặc -1 nếu phải chọn ô thay.
+## Describes what happens if `trait_id` is passed to the card.
+## plain_slot: empty slot to use (>=0), or -1 if a slot must be chosen for replacement (or cancel).
+## mutation: whether a mutation happens; mut_slot: slot the mutation takes (>=0 automatic) or -1 if a slot must be chosen.
 func transfer_plan(card: Dictionary, trait_id: String) -> Dictionary:
 	var have := _card_traits(card)
 	var slots: Array = card["slots"]
@@ -573,7 +573,7 @@ func transfer_plan(card: Dictionary, trait_id: String) -> Dictionary:
 				plan["consumed"] = [trait_id]
 	return plan
 
-## Các làn hợp lệ để đặt thẻ: làn trống của mình, hoặc làn vừa được giải phóng bởi hiến tế.
+## Valid lanes for the card: your empty lanes, or lanes just freed by a sacrifice.
 func valid_lanes(sac_uids: Array) -> Array:
 	var out: Array = []
 	for l in LANES:
@@ -635,7 +635,7 @@ func validate_play(cid: int, lane: int, sacs: Array, transfer: Dictionary) -> St
 				return "Cả hai ô đã đầy: chọn ô để thay thế."
 	return ""
 
-## transfer: {} (không truyền) hoặc {"trait": id, "mutate": bool, "slot": int}.
+## transfer: {} (no transfer) or {"trait": id, "mutate": bool, "slot": int}.
 func play_card(cid: int, lane: int, sacs: Array, transfer: Dictionary = {}) -> Dictionary:
 	var reason := validate_play(cid, lane, sacs, transfer)
 	if reason != "":
@@ -669,7 +669,7 @@ func _apply_transfer(u: Dictionary, card: Dictionary, tr: Dictionary) -> void:
 		var consumed: Array = plan["consumed"].duplicate()
 		var replaced: String = u["slots"][target]
 		u["slots"][target] = Defs.MUTATION_ID
-		# thành viên thừa hưởng còn lại của cặp (nếu ở ô khác) cũng bị tiêu thụ
+		# the pair's remaining inherited member (if in another slot) is consumed too
 		for i in 2:
 			if i != target and u["slots"][i] == plan["partner"] and plan["partner"] in consumed:
 				u["slots"][i] = ""
@@ -698,7 +698,7 @@ func _on_enter(u: Dictionary) -> void:
 			u["web"] = true
 			_ev({"t": "web_set", "uid": u["uid"], "lane": u["lane"]})
 
-# ------------------------------------------------------------------ di chuyển
+# ------------------------------------------------------------------ movement
 
 func can_move(uid: int) -> Dictionary:
 	if phase != "player":
@@ -739,7 +739,7 @@ func move_unit(uid: int, lane: int) -> Dictionary:
 	_ev({"t": "move", "uid": uid, "from": from, "to": lane})
 	return {"ok": true, "reason": "", "events": _finish()}
 
-# ------------------------------------------------------------------ nhân bản và xem trước
+# ------------------------------------------------------------------ cloning and preview
 
 func clone():
 	var c = get_script().new()
@@ -769,8 +769,8 @@ func clone():
 	c._pending = _pending.duplicate(true)
 	return c
 
-## Dự báo chính xác (chạy thử trên bản sao) kết quả đòn đánh sắp tới của cả hai phe.
-## Trả về {lanes:[{mine:{}, theirs:{}, arrival:""}], win, lose, hp_after:[p,e]}
+## Exact forecast (simulated on a copy) of the coming attacks of both sides.
+## Returns {lanes:[{mine:{}, theirs:{}, arrival:""}], win, lose, hp_after:[p,e]}
 func preview() -> Dictionary:
 	var res := {"lanes": [], "win": false, "lose": false, "hp_after": [hp[P], hp[E]]}
 	for l in LANES:
@@ -808,9 +808,9 @@ func preview() -> Dictionary:
 	res["hp_after"] = [c.hp[P], c.hp[E]]
 	return res
 
-# ------------------------------------------------------------------ mô tả
+# ------------------------------------------------------------------ descriptions
 
-## Tiến độ tiến hoá cho tooltip.
+## Evolution progress for the tooltip.
 func evolution_progress(u: Dictionary) -> String:
 	if not Defs.EVOLUTIONS.has(u["id"]):
 		return ""

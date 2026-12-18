@@ -1,6 +1,6 @@
 extends RefCounted
-## Giai đoạn 1 (docs/DESIGN.md): ô nghi lễ, Huyết Giá, máu hiến tế theo giá trị, 11 đặc tính mới.
-## Ô = hàng*4 + làn. Hàng 0 hậu địch, 1 tiền địch, 2 giữa, 3 tiền bạn, 4 hậu bạn.
+## Phase 1 (docs/DESIGN.md): ritual tiles, Blood Price, sacrifice blood by value, 11 new traits.
+## Cell = row*4 + lane. Row 0 enemy back, 1 enemy front, 2 middle, 3 your front, 4 your back.
 const G = preload("res://core/battle_grid.gd")
 const Defs = preload("res://core/defs.gd")
 
@@ -20,7 +20,7 @@ static func gb(opts: Dictionary = {}) -> G:
 	b.start()
 	return b
 
-# ---------------------------------------------------------------- máu hiến tế
+# ---------------------------------------------------------------- sacrifice blood
 
 func test_altar_gives_two_blood(t) -> void:
 	var b := gb({"tiles": [{"cell": 16, "id": "altar"}]})
@@ -46,7 +46,7 @@ func test_devoted_two_blood(t) -> void:
 	var c := b.debug_card("spider")
 	t.check(b.play_card(c["cid"], 16, [d["uid"]])["ok"], "Nhện bằng một Dê Tế")
 
-# ---------------------------------------------------------------- ô nghi lễ
+# ---------------------------------------------------------------- ritual tiles
 
 func test_candle_buffs_adjacent(t) -> void:
 	var b := gb({"tiles": [{"cell": 13, "id": "candle"}]})
@@ -112,7 +112,7 @@ func test_terrain_generation(t) -> void:
 			if id == "altar":
 				t.check(r >= 3, "Bàn Thờ ở hàng của bạn")
 
-# ---------------------------------------------------------------- Huyết Giá
+# ---------------------------------------------------------------- Blood Price
 
 func test_hp_cost(t) -> void:
 	var b := gb()
@@ -124,7 +124,7 @@ func test_hp_cost(t) -> void:
 	var c2 := b.debug_card("flying_head")
 	t.check(not b.can_play_card(c2["cid"])["ok"], "còn 6 máu: không trả được 6")
 
-# ---------------------------------------------------------------- đặc tính mới
+# ---------------------------------------------------------------- new traits
 
 func test_pack(t) -> void:
 	var b := gb()

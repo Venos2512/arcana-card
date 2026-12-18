@@ -1,5 +1,5 @@
 extends SceneTree
-## In diễn biến một trận 3x5 do bot chơi.
+## Prints a grid-board battle played by the bot.
 const G = preload("res://core/battle_grid.gd")
 const R = preload("res://core/run_state.gd")
 const BG = preload("res://tests/bots_grid.gd")
@@ -23,7 +23,7 @@ func _init() -> void:
 	run.start_run(int(OS.get_cmdline_user_args()[0]) if OS.get_cmdline_user_args().size() > 0 else 1, null)
 	var b = run.new_battle()
 	b.start()
-	if OS.get_cmdline_user_args().size() > 1:  # đối số thứ 2: bot đánh trận 1 rồi in trận 2
+	if OS.get_cmdline_user_args().size() > 1:  # 2nd argument: the bot plays battle 1, then battle 2 is printed
 		while not b.is_over() and b.turn < 40:
 			BG.play_turn(b)
 			if not b.is_over():

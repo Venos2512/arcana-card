@@ -1,6 +1,6 @@
 extends RefCounted
-## Bot tham lam cho sân 3x5: thử từng hành động trên bản sao, chấm bằng dự báo cuối lượt.
-## Hành động: {"kind": "play", card, sacs, lane (ô), transfer} | {"kind": "move", uid, to}.
+## Greedy bot for the grid board: tries each action on a copy and scores it with the end-of-turn forecast.
+## Actions: {"kind": "play", card, sacs, lane (cell), transfer} | {"kind": "move", uid, to}.
 
 static func _combos(arr: Array, k: int) -> Array:
 	if k == 0:
@@ -24,11 +24,11 @@ static func _transfer_for(b, card: Dictionary, sacs: Array) -> Dictionary:
 		tr["slot"] = 0
 	return tr
 
-## Giới hạn để bot đủ nhanh cho mô phỏng (mỗi ứng viên tốn một lần preview).
+## Limits that keep the bot fast enough for simulations (every candidate costs one preview).
 const MAX_SAC_POOL := 5
 const MAX_PER_CARD := 10
 
-## Vật hiến tế ứng viên: ưu tiên quân rẻ (Tín Đồ, token, yếu), tối đa MAX_SAC_POOL con.
+## Candidate sacrifices: cheap units first (Acolytes, tokens, weak ones), at most MAX_SAC_POOL.
 static func _sac_pool(b) -> Array:
 	var el: Array = b.eligible_sacrifices()
 	el.sort_custom(func(x, y):
@@ -49,7 +49,7 @@ static func candidates(b) -> Array:
 			continue
 		var top: int = b.max_cost(c) if b.has_method("max_cost") else cost
 		var sets: Array = [[]]
-		# Bàn Thờ / Hiến Thân cho 2 máu, Nghi Lễ có thể cần thêm: thử mọi cỡ từ 1 đến top vật, validate_play lọc
+		# Altar / Devoted give 2 blood and Ritual may need more: try every size from 1 to top, validate_play filters
 		for k in range(1, mini(top, 4) + 1):
 			sets.append_array(_combos(pool, k))
 		var n := 0
@@ -108,8 +108,8 @@ static func apply(b, a: Dictionary) -> Dictionary:
 		return b.cast_spell(a["card"]["cid"], a["targets"], a["sacs"])
 	return b.play_card(a["card"]["cid"], a["lane"], a["sacs"], a["transfer"])
 
-## Lựa chọn rút đầu lượt (draw_mode choose): ưu tiên rút bài; chỉ lấy Tín Đồ khi không còn vật hiến tế
-## mà tay không có thẻ nào ra được ngay (giá 0).
+## Start-of-turn draw choice (draw_mode choose): prefer the deck; take an Acolyte only when there are no sacrifices
+## and the hand has nothing that can be played right away (cost 0).
 static func draw_kind(b) -> String:
 	if b.deck.is_empty() and b.discard.is_empty():
 		return "acolyte"
@@ -148,7 +148,7 @@ static func evaluate(b) -> float:
 		s += 0.15 * (u["atk"] + u["hp"]) + (0.3 if (u["slots"][0] != "" or u["slots"][1] != "") else 0.0)
 	for u in b.units_on(1):
 		s -= 0.12 * (u["atk"] + u["hp"])
-	s -= 0.05 * b.hand.size()  # khuyến khích dùng bài
+	s -= 0.05 * b.hand.size()  # encourage playing cards
 	return s
 
 static func best_action(b) -> Dictionary:
@@ -175,7 +175,7 @@ static func play_turn(b) -> void:
 			return
 		apply(b, a)
 
-## Chơi cả ván roguelike: ưu tiên Lửa Trại khi máu thấp, còn lại chọn nút đầu. Trả {ok, won, act, floor, err}.
+## Play a whole roguelike run: Campfire when HP is low, otherwise the first node. Returns {ok, won, act, floor, err}.
 static func play_rogue(run, max_battles: int = 40) -> Dictionary:
 	var battles := 0
 	var guard := 0

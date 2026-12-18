@@ -1,5 +1,5 @@
 extends RefCounted
-## Ván chơi hai trận: giữ đặc tính, phần thưởng, Rắn mượn, Cổ thư, chơi lại, lộ trình dự kiến.
+## Two-battle run: keeping traits, rewards, the lent Viper, Codex, replay, intended route.
 const H = preload("res://tests/helpers.gd")
 const Defs = preload("res://core/defs.gd")
 const Battle = preload("res://core/battle.gd")
@@ -53,7 +53,7 @@ func _intended_to_keep(t, cdx):
 	rng.seed = 1
 	var b = run.new_battle()
 	b.start()
-	# lượt 1: hiến tế Tín Đồ -> Dơi
+	# turn 1: sacrifice the Acolyte -> Bat
 	var acolyte: Dictionary = b.unit_at(0, 1)
 	var bat := {}
 	for c in b.hand:
@@ -65,7 +65,7 @@ func _intended_to_keep(t, cdx):
 	b.end_turn()
 	if b.is_over():
 		return [run, b]
-	# lượt 2: hiến tế Dơi -> Sói + Hút Máu
+	# turn 2: sacrifice the Bat -> Wolf + Lifesteal
 	var wolf := {}
 	for c in b.hand:
 		if c["id"] == "wolf":
@@ -229,14 +229,14 @@ func test_codex_persistence_and_restart(t) -> void:
 	t.check(not c1.has("mutations", "blood_venom"), "ban đầu trống")
 	c1.record("mutations", "blood_venom")
 	c1.record("evolutions", "plague_wolf")
-	var c2 := Codex.new(path)    # "khởi động lại ứng dụng"
+	var c2 := Codex.new(path)    # "restart the app"
 	t.check(c2.has("mutations", "blood_venom"), "đột biến được nhớ")
 	t.check(c2.has("evolutions", "plague_wolf"), "tiến hoá được nhớ")
 	var run := RunState.new()
 	run.start_run(1, c2)
 	run.coins = 9
 	run.battle_index = 1
-	run.start_run(2, c2)              # chơi lại
+	run.start_run(2, c2)              # replay
 	t.eq(run.coins, 0, "chơi lại: đặt lại ván")
 	t.eq(run.battle_index, 0, "về trận 1")
 	t.eq(run.deck.size(), 6, "bộ bài gốc")
@@ -303,7 +303,7 @@ func test_intended_path_events_in_detail(t) -> void:
 			run.choose_reward(i)
 	var b2 = run.new_battle()
 	b2.start()
-	# T1: hiến tế Tín Đồ -> Rắn, T2: hiến tế Rắn -> Sói -> đột biến
+	# T1: sacrifice the Acolyte -> Viper, T2: sacrifice the Viper -> Wolf -> mutation
 	var acolyte = b2.unit_at(0, 1)
 	var viper := {}
 	for c in b2.hand:

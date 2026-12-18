@@ -1,11 +1,11 @@
 extends RefCounted
-## Luật sân 4 làn x 5 hàng (core/battle_grid.gd). Ô = hàng*4 + làn.
-## Hàng 0 hậu địch (0-3), 1 tiền địch (4-7), 2 giữa (8-11), 3 tiền bạn (12-15), 4 hậu bạn (16-19).
+## Rules of the 4-lane x 5-row board (core/battle_grid.gd). Cell = row*4 + lane.
+## Row 0 enemy back (0-3), 1 enemy front (4-7), 2 middle (8-11), 3 your front (12-15), 4 your back (16-19).
 const G = preload("res://core/battle_grid.gd")
 const Defs = preload("res://core/defs.gd")
 
 static func gb(opts: Dictionary = {}) -> G:
-	G.ENEMY_HP_BONUS = 0  # test luật tính theo 10 máu gốc
+	G.ENEMY_HP_BONUS = 0  # rules tests assume the original 10 HP
 	G.BLOOD_MARKS = bool(opts.get("marks", false))
 	G.SUPPORT = bool(opts.get("support", false))
 	G.MARK_GIVES = "hp"
@@ -61,16 +61,16 @@ func test_two_cost_needs_two_adjacent(t) -> void:
 
 func test_back_row_protected(t) -> void:
 	var b := gb()
-	b.debug_place(0, 12, "turtle")      # tiền bạn làn 0
-	b.debug_place(0, 16, "acolyte")  # hậu bạn làn 0
-	b.debug_place(1, 4, "bone_thrall")    # tiền địch làn 0, 1/2
+	b.debug_place(0, 12, "turtle")      # your front, lane 0
+	b.debug_place(0, 16, "acolyte")  # your back, lane 0
+	b.debug_place(1, 4, "bone_thrall")    # enemy front, lane 0, 1/2
 	b.end_turn()
 	t.eq(b.unit_at(0, 16).get("hp", 0), 1, "hậu trận không bị đánh")
 
 func test_only_front_attacks(t) -> void:
 	var b := gb()
-	b.debug_place(0, 12, "acolyte")   # 0 công đứng đầu
-	b.debug_place(0, 16, "wolf")     # Sói sau lưng: không đánh
+	b.debug_place(0, 12, "acolyte")   # 0 attack standing in front
+	b.debug_place(0, 16, "wolf")     # Wolf behind: does not attack
 	b.end_turn()
 	t.eq(b.hp[1], 10, "Sói đứng sau không đánh")
 
@@ -104,7 +104,7 @@ func test_summoner_only_from_middle(t) -> void:
 func test_enemy_hits_player_only_from_middle(t) -> void:
 	var b := gb()
 	b.debug_place(1, 4, "rot_hound")
-	b.end_turn()  # địch tiến 4 -> 8 rồi đánh
+	b.end_turn()  # enemy advances 4 -> 8, then attacks
 	t.eq(b.hp[0], 10, "Chó Săn Mục vào giữa rồi đánh thẳng 2")
 
 func test_enemy_arrives_back_and_advances(t) -> void:

@@ -1,5 +1,5 @@
 extends SceneTree
-## godot --headless --path . -s tests/sim_grid.gd -- --runs=N : bot chơi sân 3x5, in tỉ lệ thắng.
+## godot --headless --path . -s tests/sim_grid.gd -- --runs=N : the bot plays the grid board and prints the win rate.
 const G = preload("res://core/battle_grid.gd")
 const R = preload("res://core/run_state.gd")
 const BG = preload("res://tests/bots_grid.gd")

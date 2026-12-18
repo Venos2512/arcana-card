@@ -1,5 +1,5 @@
 extends SceneTree
-## Công cụ gỡ lỗi: in diễn biến một ván theo từng lượt. godot --headless -s tests/trace.gd -- --seed=3 --policy=intended
+## Debug tool: prints a run turn by turn. godot --headless -s tests/trace.gd -- --seed=3 --policy=intended
 const Bots = preload("res://tests/bots.gd")
 const RunState = preload("res://core/run_state.gd")
 const Defs = preload("res://core/defs.gd")

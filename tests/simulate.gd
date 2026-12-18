@@ -1,6 +1,6 @@
 extends SceneTree
 ## godot --headless --path . -s tests/simulate.gd -- --seeds=300
-## Mô phỏng nhiều seed với bot random / tham lam / lộ trình dự kiến, in tỷ lệ thắng, số lượt, tỷ lệ thấy tiến hoá.
+## Simulates many seeds with the random / greedy / intended-route bots; prints win rate, turn count and how often evolution is seen.
 
 const Bots = preload("res://tests/bots.gd")
 const Codex = preload("res://core/codex.gd")

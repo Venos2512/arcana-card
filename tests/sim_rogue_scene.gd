@@ -1,10 +1,10 @@
 extends Node2D
-## Chạy mô phỏng roguelike trong editor (F6). Đổi RUNS để chạy nhiều ván hơn.
+## Runs the roguelike simulation in the editor (F6). Raise RUNS for more runs.
 
 const Sim = preload("res://tests/sim_rogue.gd")
 @export var runs := 12
 @export var seed0 := 1000
-## >0: chỉ in diễn biến trận đầu của seed này
+## >0: only print the first battle of this seed
 @export var trace_seed := 0
 
 func _ready() -> void:

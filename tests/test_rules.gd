@@ -1,5 +1,5 @@
 extends RefCounted
-## Luật chiến đấu cơ bản.
+## Basic combat rules.
 const H = preload("res://tests/helpers.gd")
 const Defs = preload("res://core/defs.gd")
 
@@ -51,10 +51,10 @@ func test_no_retaliation(t) -> void:
 	b.debug_place(0, 0, "wolf")
 	b.debug_place(1, 0, "grave_warden")
 	b.end_turn()
-	# Sói đánh Kẻ Gác Mộ 3, không phản đòn lên Sói trong pha người chơi
+	# Wolf hits the Grave Warden for 3, no counter-attack on the Wolf during the player phase
 	var gm := b.unit_at(1, 0)
 	t.eq(gm["hp"], 2, "địch mất 3")
-	# pha địch: Kẻ Gác Mộ (atk 1) đánh Sói, chỉ một đòn
+	# enemy phase: the Grave Warden (atk 1) hits the Wolf, a single hit
 	t.eq(b.unit_at(0, 0)["hp"], 2, "Sói chỉ nhận đúng đòn của pha địch")
 
 func test_no_overflow_damage(t) -> void:
@@ -112,7 +112,7 @@ func test_arrival_waits_when_lane_occupied(t) -> void:
 	t.eq(H.lane_id(b, 1, 0), "grave_warden", "làn còn bị chiếm")
 	t.eq(b.queue.size(), 1, "vẫn nằm trong hàng chờ, vẫn hiện báo trước")
 	t.eq(H.count_ev(evs, "arrival_wait"), 1, "có sự kiện chờ")
-	# giải phóng làn: Gác Mộ chết
+	# lane freed: the Grave Warden died
 	b.unit_at(1, 0)["hp"] = 0
 	b.board[1][0] = 0
 	b.end_turn()
@@ -140,7 +140,7 @@ func test_moon_blood(t) -> void:
 	var b := H.battle()
 	b.turn = 11
 	var hp0: int = b.hp[0]
-	b.end_turn()   # hết vòng 11: chưa trừ
+	b.end_turn()   # end of round 11: no damage yet
 	t.eq(b.hp[0], hp0, "vòng 11 chưa mất máu")
 	t.eq(b.turn, 12, "sang vòng 12")
 	var evs := b.end_turn()
@@ -182,7 +182,7 @@ func test_moved_creature_is_still_eligible_and_attacks_new_lane(t) -> void:
 	t.eq(b.unit_at(1, 0)["hp"], 2, "đánh vào làn mới")
 
 func test_combat_death_spawns_after_whole_phase(t) -> void:
-	# Quạ của người chơi bị kẻ địch đánh chết ở làn 1; Hồn Quạ chỉ xuất hiện sau cả pha tấn công địch
+	# the player's Crow is killed by an enemy in lane 1; the Crow Spirits appear only after the whole enemy attack phase
 	var b := H.battle()
 	b.debug_place(0, 1, "crow", {"hp": 1})
 	b.debug_place(1, 1, "rot_hound")
@@ -212,7 +212,7 @@ func test_preview_matches_reality(t) -> void:
 		var hp_before: Array = b.hp.duplicate()
 		var stat_before := b.units.size()
 		b.end_turn()
-		# preview không đổi trạng thái thật
+		# preview does not change the real state
 		t.check(stat_before > 0, "preview chạy")
 		if b.phase != "over":
 			t.eq(pv["hp_after"][0], b.hp[0], "máu người sau pha địch khớp")

@@ -201,6 +201,10 @@ func set_cam_view(i: int, instant := false) -> void:
 	_cam_tw.tween_method(func(t: float):
 		cam.global_transform = from.interpolate_with(to, t)
 		cam.fov = lerpf(fov0, v[3], t), 0.0, 1.0, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	# card spacing in the fan depends on the camera distance: re-lay out once the camera has arrived
+	_cam_tw.finished.connect(func():
+		if battle != null:
+			_refresh())
 
 ## Cameras outside the room look through it: hide the roof (above ROOF_Y) and the south wall (behind SOUTH_Z).
 const SOUTH_Z := 5.6
@@ -477,26 +481,41 @@ func _tile_piece(c: int, at: Vector3, occupied: bool) -> void:
 	lb.modulate = Color(1, 0.9, 0.65)
 	root.add_child(lb)
 
+## Card size on the table (fits in a 0.9 m cell). Hand cards are sized to look the same on screen.
+const TABLE_CARD_W := 0.62
+const TABLE_CARD_SCALE := TABLE_CARD_W / 0.42
+const ENEMY_PAPER := Color(0.88, 0.72, 0.66)
+
+## One card face (same design in the hand and on the table): paper, art, name on top, a bottom line,
+## optional rules text. Built lying flat in the parent's XZ plane, top edge towards -Z.
+func _card_face(parent: Node3D, id: String, mutated: bool, paper: Color, ink: Color, bottom: String, body := "") -> MeshInstance3D:
+	var card := _box(parent, CARD3D, Vector3.ZERO, _mat(paper, true))
+	if not Defs.is_spell(id):
+		_art_quad(parent, id, mutated, Vector2(0.36, 0.26), Vector3(0, 0.012, -0.03))
+	parent.add_child(_face_text(Defs.cname(id), 20, ink, Vector3(0, 0.013, -0.24)))
+	parent.add_child(_face_text(bottom, 18, ink, Vector3(0, 0.013, 0.2)))
+	if body != "":
+		parent.add_child(_face_text(body, 14, ink, Vector3(0, 0.013, -0.02)))
+	return card
+
+## A creature on the board is drawn as its card lying face up in the cell; status / terrain /
+## attack forecast float above it.
 func _unit_piece(u: Dictionary, at: Vector3, strike: Dictionary) -> void:
 	var side: int = u["side"]
 	var root := Node3D.new()
-	root.position = at
+	root.position = at + Vector3(0, 0.012, 0)
+	root.scale = Vector3.ONE * TABLE_CARD_SCALE
 	dyn.add_child(root)
-	var base_col := COL_PLAYER if side == Battle.P else COL_ENEMY
-	_box(root, Vector3(0.78, 0.04, 0.78), Vector3(0, 0.02, 0), _mat(base_col))
-	_art_quad(root, u["id"], "blood_venom" in u["slots"], Vector2(0.7, 0.7), Vector3(0, 0.045, 0))
-	var fig := MeshInstance3D.new()
-	var cap := CapsuleMesh.new()
-	cap.radius = 0.13
-	cap.height = 0.5
-	fig.mesh = cap
-	fig.material_override = _mat(base_col.lightened(0.15))
-	fig.position = Vector3(0, 0.3, -0.22 if side == Battle.P else 0.22)
-	root.add_child(fig)
 	var sup := _v_bonus(u)
 	var atk_t := ("⚔%d+%d" % [u["atk"], sup]) if sup > 0 else ("⚔%d" % u["atk"])
 	var hp_t := ("♥%d/%d" % [u["hp"], u["max_hp"]]) if u["hp"] < u["max_hp"] else ("♥%d" % u["hp"])
-	var lines := ["%s" % Defs.cname(u["id"]), "%s  %s" % [atk_t, hp_t]]
+	var paper := C_CARD if side == Battle.P else ENEMY_PAPER
+	if u["id"] == "acolyte":
+		paper = C_CARD_TOKEN
+	_card_face(root, u["id"], "blood_venom" in u["slots"], paper, Color(0.12, 0.08, 0.05), "%s   %s" % [atk_t, hp_t])
+	# side marker: a thin coloured rim under the card
+	_box(root, Vector3(CARD3D.x + 0.03, 0.006, CARD3D.z + 0.03), Vector3(0, -0.008, 0), _mat(COL_PLAYER if side == Battle.P else COL_ENEMY, true))
+	var lines: Array = []
 	var tid := battle.tile_id(u["lane"])
 	var extra := _status_list(u)
 	if tid != "":
@@ -507,10 +526,12 @@ func _unit_piece(u: Dictionary, at: Vector3, strike: Dictionary) -> void:
 		var s := _strike_text(strike, side)
 		if s != "":
 			lines.append(s)
-	var lb := _label3d("\n".join(lines), 34, true)
-	lb.position = Vector3(0, 0.85, 0)
+	if lines.is_empty():
+		return
+	var lb := _label3d("\n".join(lines), 26, true)
+	lb.position = at + Vector3(0, 0.62, -0.05)
 	lb.modulate = Color(0.8, 0.9, 1.0) if side == Battle.P else Color(1, 0.8, 0.75)
-	root.add_child(lb)
+	dyn.add_child(lb)
 
 ## The hand is held in front of the camera and fanned out: cards sit on an arc and lean outwards,
 ## the hovered card lifts, straightens and grows, the selected card stays raised.
@@ -528,14 +549,31 @@ var hand_cards := {}           # cid -> Node3D, persistent so cards can be anima
 var _hand_battle = null
 var _played_to := {}           # cid -> world position a card that was just played flies to
 
-## hand_root sits HAND_DIST in front of the camera and is scaled with tan(fov / 2), so a narrow
-## FOV (e.g. the default 30) does not blow the cards up.
+## hand_root sits HAND_DIST in front of the camera and is scaled with tan(fov / 2), so the fan keeps
+## its place on screen at any FOV. Each card face is then scaled by _hand_size() so a hand card looks
+## exactly as big as a card lying on the table (same angular width from the camera).
 func _process(_delta: float) -> void:
 	if hand_root == null:
 		return
 	var cam := hand_root.get_parent() as Camera3D
 	hand_root.position = Vector3(0, 0, -HAND_DIST)
-	hand_root.scale = Vector3.ONE * (tan(deg_to_rad(cam.fov) * 0.5) / tan(deg_to_rad(HAND_REF_FOV) * 0.5))
+	hand_root.scale = Vector3.ONE * _fov_k(cam)
+	var f := _hand_size()
+	for cid in hand_cards:
+		var face := (hand_cards[cid] as Node3D).get_node_or_null("Face")
+		if face != null:
+			(face as Node3D).scale = Vector3.ONE * f
+
+func _fov_k(cam: Camera3D) -> float:
+	return tan(deg_to_rad(cam.fov) * 0.5) / tan(deg_to_rad(HAND_REF_FOV) * 0.5)
+
+## Face scale for hand cards: world width at HAND_DIST that matches TABLE_CARD_W at the board's distance.
+func _hand_size() -> float:
+	var cam := hand_root.get_parent() as Camera3D
+	var d := cam.global_position.distance_to(room.get_node("Board/Board_Frame").global_position)
+	if d < 0.01:
+		return 1.0
+	return (HAND_DIST * TABLE_CARD_W / d) / (CARD3D.x * HAND_SCALE * _fov_k(cam))
 
 func _tween_card(node: Node3D, target: Transform3D, dur: float, delay := 0.0) -> void:
 	var old = node.get_meta("tw") if node.has_meta("tw") else null
@@ -560,7 +598,8 @@ func _draw_hand() -> void:
 	var hand: Array = battle.hand
 	var n := hand.size()
 	var present := {}
-	var spacing := minf(0.24, 2.0 / float(maxi(n, 1)))
+	var hs := _hand_size()
+	var spacing := minf(0.24, 2.0 / float(maxi(n, 1))) * hs
 	var new_i := 0
 	for i in n:
 		var c: Dictionary = hand[i]
@@ -593,6 +632,7 @@ func _draw_hand() -> void:
 			old_face.queue_free()
 		var root := Node3D.new()
 		root.name = "Face"
+		root.scale = Vector3.ONE * hs
 		holder.add_child(root)
 		if is_new:
 			_tween_card(holder, target, DRAW_TIME, new_i * 0.09)
@@ -603,20 +643,14 @@ func _draw_hand() -> void:
 		var col := C_SPELL if spell else (C_CARD if c["id"] != "acolyte" else C_CARD_TOKEN)
 		if not playable:
 			col = col.darkened(0.45)
-		var card := _box(root, CARD3D, Vector3.ZERO, _mat(col, true))
-		if selected:
-			card.material_overlay = _hl(HL_SEL)
-		if not spell:
-			_art_quad(root, c["id"], "blood_venom" in c["slots"], Vector2(0.36, 0.26), Vector3(0, 0.012, -0.03))
 		var cs := Defs.card_stats(c)
 		var cost_t := ("♥%d" % cs["hp_cost"]) if cs["hp_cost"] > 0 else ("%d máu" % cs["cost"])
 		var ink := Color(0.12, 0.08, 0.05) if playable else Color(0.3, 0.27, 0.24)
-		var nm := _face_text(Defs.cname(c["id"]), 20, ink, Vector3(0, 0.013, -0.24))
-		root.add_child(nm)
 		var bottom := cost_t + (("   ⚔%d ♥%d" % [cs["atk"], cs["hp"]]) if not spell else "   PHÉP")
-		root.add_child(_face_text(bottom, 18, ink, Vector3(0, 0.013, 0.2)))
-		if spell:
-			root.add_child(_face_text(String(Defs.SPELLS[c["id"]]["text"]), 14, ink, Vector3(0, 0.013, -0.02)))
+		var card := _card_face(root, c["id"], "blood_venom" in c["slots"], col, ink, bottom,
+			String(Defs.SPELLS[c["id"]]["text"]) if spell else "")
+		if selected:
+			card.material_overlay = _hl(HL_SEL)
 		_add_picker(root, Vector3(CARD3D.x, 0.03, CARD3D.z), {"kind": "card", "cid": cid})
 	# cards that left the hand: fly to the cell they were played on, otherwise shrink away
 	for cid in hand_cards.keys():
@@ -634,7 +668,7 @@ func _draw_hand() -> void:
 		var tw := create_tween()
 		if _played_to.has(cid):
 			var to: Vector3 = _played_to[cid]
-			var flat := Transform3D(Basis.from_scale(Vector3.ONE * 1.4), to + Vector3(0, 0.08, 0))
+			var flat := Transform3D(Basis.from_scale(Vector3.ONE * TABLE_CARD_SCALE / maxf(_hand_size(), 0.01)), to + Vector3(0, 0.08, 0))
 			tw.tween_property(node, "global_transform", flat, PLAY_TIME).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 			tw.tween_property(node, "scale", Vector3.ONE * 0.01, 0.12)
 		else:

@@ -23,6 +23,7 @@ var queue_nodes: Array = []
 var deck_nodes := {}                  # "deck" / "acolyte" / "discard" -> MeshInstance3D
 var deck_labels := {}
 var enemy_label: Label3D
+var hand_root: Node3D                 # child of the camera: the hand is held in front of the player and fanned out
 var _hl_mats := {}
 var _mat_cache := {}
 var _hover_key := ""
@@ -246,6 +247,9 @@ func _setup_room() -> void:
 	enemy_label = _label3d("", 64, true)
 	enemy_label.position = Vector3(0, 1.6, 0)
 	board.get_node("Enemy_Summoner").add_child(enemy_label)
+	hand_root = Node3D.new()
+	hand_root.name = "HandFan"
+	room.get_node("PlayerCamera").add_child(hand_root)
 
 func _add_picker(parent: Node3D, sz: Vector3, pick: Dictionary) -> StaticBody3D:
 	var body := StaticBody3D.new()
@@ -502,47 +506,67 @@ func _unit_piece(u: Dictionary, at: Vector3, strike: Dictionary) -> void:
 	lb.modulate = Color(0.8, 0.9, 1.0) if side == Battle.P else Color(1, 0.8, 0.75)
 	root.add_child(lb)
 
+## The hand is held in front of the camera and fanned out: cards sit on an arc and lean outwards,
+## the hovered card lifts, straightens and grows, the selected card stays raised.
+const HAND_DIST := 2.0        # distance in front of the camera
+const HAND_Y := -0.86         # height of the fan (camera space)
+const HAND_ROLL := 7.0        # degrees of lean per card away from the middle
+const HAND_SCALE := 0.62
+
 func _draw_hand() -> void:
+	for ch in hand_root.get_children():
+		ch.queue_free()
 	var hand: Array = battle.hand
 	var n := hand.size()
 	if n == 0:
 		return
-	var row: Node3D = room.get_node("Board/Hand/HandSlot_0")
-	var z: float = row.global_position.z
-	var y: float = row.global_position.y
-	var spacing := minf(0.5, 4.4 / float(n))
+	var spacing := minf(0.24, 2.0 / float(n))
 	for i in n:
 		var c: Dictionary = hand[i]
 		var cid: int = c["cid"]
-		var x := (float(i) - (n - 1) * 0.5) * spacing
+		var tt := float(i) - (n - 1) * 0.5
 		var selected := (state == "card" or state == "spell") and sel_cid == cid
 		var hovered := _hover_key == "card:%d" % cid
 		var playable: bool = battle.can_play_card(cid)["ok"]
+		var lift := 0.3 if hovered else (0.2 if selected else 0.0)
+		var roll := 0.0 if (hovered or selected) else -tt * HAND_ROLL
+		var sc := HAND_SCALE * (1.2 if hovered else 1.0)
 		var root := Node3D.new()
-		root.position = Vector3(x, y + (0.18 if selected else (0.08 if hovered else 0.0)) + i * 0.002, z - (0.15 if selected else 0.0))
-		root.rotation_degrees.x = 35.0
-		dyn.add_child(root)
+		root.position = Vector3(tt * spacing, HAND_Y - 0.012 * tt * tt + lift, -HAND_DIST + i * 0.012 + (0.15 if hovered else 0.0))
+		root.basis = Basis(Vector3(0, 0, 1), deg_to_rad(roll)) * Basis(Vector3(1, 0, 0), deg_to_rad(80.0)) * Basis.from_scale(Vector3.ONE * sc)
+		hand_root.add_child(root)
 		var spell := Defs.is_spell(c["id"])
 		var col := C_SPELL if spell else (C_CARD if c["id"] != "acolyte" else C_CARD_TOKEN)
 		if not playable:
 			col = col.darkened(0.45)
-		var card := _box(root, CARD3D, Vector3.ZERO, _mat(col))
+		var card := _box(root, CARD3D, Vector3.ZERO, _mat(col, true))
 		if selected:
 			card.material_overlay = _hl(HL_SEL)
 		if not spell:
-			_art_quad(root, c["id"], "blood_venom" in c["slots"], Vector2(0.36, 0.26), Vector3(0, 0.012, -0.1))
+			_art_quad(root, c["id"], "blood_venom" in c["slots"], Vector2(0.36, 0.26), Vector3(0, 0.012, -0.03))
 		var cs := Defs.card_stats(c)
 		var cost_t := ("♥%d" % cs["hp_cost"]) if cs["hp_cost"] > 0 else ("%d máu" % cs["cost"])
-		var txt := "%s\n%s" % [Defs.cname(c["id"]), cost_t]
-		if not spell:
-			txt += "  ⚔%d ♥%d" % [cs["atk"], cs["hp"]]
-		var lb := _label3d(txt, 30, false)
-		lb.rotation_degrees.x = -90
-		lb.position = Vector3(0, 0.013, 0.17)
-		lb.modulate = Color(1, 0.97, 0.9) if playable else Color(0.75, 0.72, 0.68)
-		lb.outline_size = 10
-		root.add_child(lb)
-		_add_picker(root, Vector3(CARD3D.x, 0.08, CARD3D.z), {"kind": "card", "cid": cid})
+		var ink := Color(0.12, 0.08, 0.05) if playable else Color(0.3, 0.27, 0.24)
+		var nm := _face_text(Defs.cname(c["id"]), 20, ink, Vector3(0, 0.013, -0.24))
+		root.add_child(nm)
+		var bottom := cost_t + (("   ⚔%d ♥%d" % [cs["atk"], cs["hp"]]) if not spell else "   PHÉP")
+		root.add_child(_face_text(bottom, 18, ink, Vector3(0, 0.013, 0.2)))
+		if spell:
+			root.add_child(_face_text(String(Defs.SPELLS[c["id"]]["text"]), 14, ink, Vector3(0, 0.013, -0.02)))
+		_add_picker(root, Vector3(CARD3D.x, 0.03, CARD3D.z), {"kind": "card", "cid": cid})
+
+## Text printed on the face of a hand card (wraps inside the card width).
+func _face_text(text: String, fsize: int, col: Color, pos: Vector3) -> Label3D:
+	var lb := _label3d(text, fsize, false)
+	lb.no_depth_test = false
+	lb.outline_size = 0
+	lb.modulate = col
+	lb.pixel_size = 0.0028
+	lb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lb.width = CARD3D.x / lb.pixel_size * 0.92
+	lb.rotation_degrees.x = -90
+	lb.position = pos
+	return lb
 
 func _draw_decks() -> void:
 	var b := battle

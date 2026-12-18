@@ -1,0 +1,18 @@
+[gd_scene format=3 uid="uid://b4iey0view72h"]
+
+[ext_resource type="PackedScene" uid="uid://cuu48wf0v3wac" path="res://room3d/ritual_room.tscn" id="1_bk0wf"]
+[ext_resource type="Script" uid="uid://c3b4tjbwd8wqi" path="res://room3d/game3d.gd" id="2_icpj0"]
+
+[node name="Main3D" type="Node3D" unique_id=1369629620]
+
+[node name="Room" parent="." unique_id=329916617 instance=ExtResource("1_bk0wf")]
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=932645535]
+
+[node name="Game" type="Control" parent="HUD" unique_id=2116337349]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("2_icpj0")

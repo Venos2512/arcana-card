@@ -1,0 +1,563 @@
+extends "res://proto/main_grid.gd"
+## Main 3D version: reuses the whole game flow of the grid prototype (map, rewards, shop, campfire,
+## events, summon / sacrifice / move / spell logic, dialogs) and only replaces the display:
+## creatures, terrain, queue, hand and decks are drawn on the table of res://room3d/ritual_room.tscn,
+## and clicks are picked in 3D. A thin 2D HUD shows HP, turn, prompt, details and the dialogs.
+##
+## Lives in res://room3d/main3d.tscn as Main3D/HUD/Game; the room is the sibling node Main3D/Room.
+
+const PICK_LAYER := 1 << 19          # physics layer used only for click picking
+const CARD3D := Vector3(0.42, 0.02, 0.6)
+const COL_PLAYER := Color(0.22, 0.36, 0.58)
+const COL_ENEMY := Color(0.55, 0.22, 0.2)
+const HL_OK := Color(0.35, 1.0, 0.45, 0.55)
+const HL_SAC := Color(1.0, 0.2, 0.15, 0.6)
+const HL_SEL := Color(1.0, 0.85, 0.2, 0.6)
+const HL_CAND := Color(1.0, 0.55, 0.5, 0.35)
+const HL_MOVE := Color(0.3, 0.9, 1.0, 0.55)
+
+var room: Node3D
+var dyn: Node3D                       # runtime pieces (units, tiles, hand cards...), rebuilt on every refresh
+var cell_nodes: Array = []            # MeshInstance3D per cell 0..19
+var queue_nodes: Array = []
+var deck_nodes := {}                  # "deck" / "acolyte" / "discard" -> MeshInstance3D
+var deck_labels := {}
+var enemy_label: Label3D
+var _hl_mats := {}
+var _mat_cache := {}
+var _hover_key := ""
+
+# ------------------------------------------------------------------ HUD (replaces the 2D board UI)
+
+func _build_ui() -> void:
+	get_window().content_scale_size = Vector2i(1280, 720)
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	room = owner.get_node("Room") if owner != null and owner.has_node("Room") else get_tree().current_scene.get_node("Room")
+	_setup_room()
+
+	var panel_sb := _flat(Color(0.06, 0.05, 0.06, 0.78), Color(0.35, 0.3, 0.25), 1, 8)
+	# top bar: enemy + turn
+	var top := PanelContainer.new()
+	top.add_theme_stylebox_override("panel", panel_sb)
+	top.position = Vector2(10, 8)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(top)
+	var th := HBoxContainer.new()
+	th.add_theme_constant_override("separation", 12)
+	top.add_child(th)
+	enemy_l = _label("", 20, Color(1, 0.6, 0.55))
+	th.add_child(enemy_l)
+	enemy_bar = _hp_bar(Color(0.85, 0.25, 0.2))
+	th.add_child(enemy_bar)
+	turn_l = _label("", 14, Color(0.85, 0.85, 0.85))
+	th.add_child(turn_l)
+	# bottom-left: player + forecast
+	var bot := PanelContainer.new()
+	bot.add_theme_stylebox_override("panel", panel_sb)
+	bot.position = Vector2(10, 640)
+	bot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bot)
+	var bh := HBoxContainer.new()
+	bh.add_theme_constant_override("separation", 12)
+	bot.add_child(bh)
+	player_l = _label("", 20, Color(0.6, 0.8, 1.0))
+	bh.add_child(player_l)
+	player_bar = _hp_bar(Color(0.3, 0.6, 0.95))
+	bh.add_child(player_bar)
+	forecast_l = _label("", 14, Color(0.95, 0.88, 0.6))
+	bh.add_child(forecast_l)
+	# bottom-right: end turn
+	end_btn = _button("Kết thúc lượt [Space]", _end_turn)
+	end_btn.custom_minimum_size = Vector2(220, 44)
+	end_btn.position = Vector2(1280 - 230, 720 - 54)
+	add_child(end_btn)
+	# right column: buttons, prompt, details, log (kept above the decks on the table)
+	var right := PanelContainer.new()
+	right.add_theme_stylebox_override("panel", panel_sb)
+	right.position = Vector2(1280 - 322, 8)
+	right.custom_minimum_size = Vector2(312, 0)
+	add_child(right)
+	var rv := VBoxContainer.new()
+	rv.add_theme_constant_override("separation", 6)
+	right.add_child(rv)
+	var btns := HBoxContainer.new()
+	btns.add_theme_constant_override("separation", 3)
+	rv.add_child(btns)
+	btns.add_child(_button(" ? ", _show_help))
+	btns.add_child(_button("Bộ bài", _show_deck))
+	btns.add_child(_button("Nhật ký", _toggle_log))
+	btns.add_child(_button("Chơi lại", _restart_battle))
+	btns.add_child(_button("Ván mới", _on_new_run_pressed))
+	prompt_l = _label("", 14, Color(1, 1, 0.85))
+	prompt_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	prompt_l.custom_minimum_size = Vector2(270, 40)
+	rv.add_child(prompt_l)
+	info_box = PanelContainer.new()
+	info_box.add_theme_stylebox_override("panel", _flat(Color(0.12, 0.12, 0.14, 0.85), Color(0.3, 0.3, 0.33), 1, 8))
+	info_box.custom_minimum_size = Vector2(270, 200)
+	rv.add_child(info_box)
+	var iv := VBoxContainer.new()
+	iv.add_theme_constant_override("separation", 6)
+	info_box.add_child(iv)
+	info_art = TextureRect.new()
+	info_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	info_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	info_art.custom_minimum_size = Vector2(0, 90)
+	info_art.visible = false
+	iv.add_child(info_art)
+	info_l = RichTextLabel.new()
+	info_l.bbcode_enabled = true
+	info_l.fit_content = true
+	info_l.custom_minimum_size = Vector2(250, 80)
+	info_l.add_theme_font_size_override("normal_font_size", 13)
+	info_l.add_theme_font_size_override("bold_font_size", 15)
+	iv.add_child(info_l)
+	log_l = RichTextLabel.new()
+	log_l.visible = false
+	log_l.bbcode_enabled = true
+	log_l.scroll_following = true
+	log_l.custom_minimum_size = Vector2(270, 220)
+	log_l.add_theme_font_size_override("normal_font_size", 12)
+	log_l.add_theme_font_size_override("bold_font_size", 12)
+	log_l.add_theme_stylebox_override("normal", _flat(Color(0.08, 0.08, 0.09, 0.9), Color(0.3, 0.3, 0.33), 1))
+	rv.add_child(log_l)
+	# nodes the base class expects but the 3D view does not show
+	hand_box = GridContainer.new()
+	hand_box.visible = false
+	add_child(hand_box)
+	fx = Control.new()
+	fx.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(fx)
+	# dialog (same structure as the base class)
+	modal = ColorRect.new()
+	modal.color = Color(0, 0, 0, 0.6)
+	modal.set_anchors_preset(Control.PRESET_FULL_RECT)
+	modal.visible = false
+	add_child(modal)
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	modal.add_child(cc)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(640, 0)
+	panel.add_theme_stylebox_override("panel", _flat(Color(0.16, 0.16, 0.18), Color(0.8, 0.7, 0.4), 2, 14))
+	cc.add_child(panel)
+	modal_box = VBoxContainer.new()
+	modal_box.add_theme_constant_override("separation", 8)
+	panel.add_child(modal_box)
+
+func _toggle_log() -> void:
+	log_l.visible = not log_l.visible
+
+## Collect the board placeholders of the room and give them click colliders.
+func _setup_room() -> void:
+	var board := room.get_node("Board")
+	dyn = Node3D.new()
+	dyn.name = "Dynamic"
+	board.add_child(dyn)
+	for c in CELLS:
+		var n: MeshInstance3D = board.get_node("Cells/Cell_%02d" % c)
+		cell_nodes.append(n)
+		_add_picker(n, Vector3(0.95, 0.1, 0.95), {"kind": "cell", "cell": c})
+	for l in LANES:
+		var q: MeshInstance3D = board.get_node("Queue/Queue_%d" % l)
+		queue_nodes.append(q)
+		_add_picker(q, Vector3(0.95, 0.2, 0.65), {"kind": "queue", "lane": l})
+	for h in board.get_node("Hand").get_children():
+		(h as Node3D).visible = false      # hand cards are drawn dynamically along this row
+	var dk := {"deck": "Decks/Deck_Main", "acolyte": "Decks/Deck_Acolyte", "discard": "Decks/Discard"}
+	for k in dk:
+		var d: MeshInstance3D = board.get_node(dk[k])
+		deck_nodes[k] = d
+		_add_picker(d, Vector3(0.55, 0.4, 0.75), {"kind": "deck", "deck": k})
+		var lb := _label3d("", 44, true)
+		lb.position = Vector3(0, 0.45, 0)
+		d.add_child(lb)
+		deck_labels[k] = lb
+	enemy_label = _label3d("", 64, true)
+	enemy_label.position = Vector3(0, 1.6, 0)
+	board.get_node("Enemy_Summoner").add_child(enemy_label)
+
+func _add_picker(parent: Node3D, sz: Vector3, pick: Dictionary) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.collision_layer = PICK_LAYER
+	body.collision_mask = 0
+	body.set_meta("pick", pick)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = sz
+	shape.shape = box
+	body.add_child(shape)
+	parent.add_child(body)
+	return body
+
+func _label3d(text: String, fsize: int, billboard: bool) -> Label3D:
+	var l := Label3D.new()
+	l.text = text
+	l.font = _fonts_keep[2] if _fonts_keep.size() > 2 else null
+	l.font_size = fsize
+	l.outline_size = 12
+	l.outline_modulate = Color(0, 0, 0, 0.9)
+	l.pixel_size = 0.0032
+	l.no_depth_test = true
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED if billboard else BaseMaterial3D.BILLBOARD_DISABLED
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return l
+
+func _mat(col: Color, unshaded := false) -> StandardMaterial3D:
+	var key := "%s|%s" % [col.to_html(), unshaded]
+	if not _mat_cache.has(key):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = col
+		if col.a < 1.0:
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		if unshaded:
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_mat_cache[key] = m
+	return _mat_cache[key]
+
+func _hl(col: Color) -> StandardMaterial3D:
+	var key := col.to_html()
+	if not _hl_mats.has(key):
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_color = col
+		m.emission_enabled = true
+		m.emission = Color(col.r, col.g, col.b)
+		_hl_mats[key] = m
+	return _hl_mats[key]
+
+func _box(parent: Node3D, sz: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = sz
+	mi.mesh = b
+	mi.material_override = mat
+	mi.position = pos
+	parent.add_child(mi)
+	return mi
+
+## Card art lying on top of a piece (nothing if the card has no art yet).
+func _art_quad(parent: Node3D, id: String, mutated: bool, qsize: Vector2, pos: Vector3) -> void:
+	var tex := _art(id, mutated)
+	if tex == null:
+		return
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = qsize
+	mi.mesh = q
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = tex
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mi.material_override = m
+	mi.rotation_degrees = Vector3(-90, 0, 0)
+	mi.position = pos
+	parent.add_child(mi)
+
+# ------------------------------------------------------------------ drawing the state in 3D
+
+func _refresh() -> void:
+	if battle == null:
+		return
+	var b := battle
+	enemy_l.text = "%s  ♥%d%s" % [b.enemy_name, b.hp[Battle.E], _status_summoner(Battle.E)]
+	if b.army >= 0:
+		enemy_l.text += "   quân dự bị %d" % b.army
+	player_l.text = "Bạn  ♥%d%s" % [b.hp[Battle.P], _status_summoner(Battle.P)]
+	enemy_bar.max_value = b.max_hp[Battle.E]
+	enemy_bar.value = b.hp[Battle.E]
+	player_bar.max_value = b.max_hp[Battle.P]
+	player_bar.value = b.hp[Battle.P]
+	turn_l.text = "%s · tầng %d   Lượt %d   Đồng %d" % [Defs.ACTS[mini(run.act, 2)]["name"], run.floor_i + 1, b.turn, run.coins]
+	if b.turn >= Defs.MOON_ROUND:
+		turn_l.text += " · TRĂNG MÁU"
+	enemy_label.text = "%s\n♥ %d / %d" % [b.enemy_name, b.hp[Battle.E], b.max_hp[Battle.E]]
+
+	var pv: Dictionary = b.preview() if b.phase == "player" and not busy else {}
+	if pv.is_empty():
+		forecast_l.text = ""
+	else:
+		var ha: Array = pv["hp_after"]
+		forecast_l.text = "→ ♥%d : ♥%d%s" % [ha[0], ha[1], "  THẮNG" if pv["win"] else ("  THUA" if pv["lose"] else "")]
+
+	# selection state (same rules as the 2D board)
+	var lanes_ok: Array = []
+	var cost := 0
+	var have := 0
+	if state == "card":
+		var c := b.find_card(sel_cid)
+		cost = b.card_cost(c)
+		have = b.blood_of(sacs)
+		if have >= cost:
+			lanes_ok = b.lanes_for(sel_cid, sacs)
+	elif state == "spell":
+		var c2 := b.find_card(sel_cid)
+		cost = b.card_cost(c2)
+		have = b.blood_of(sacs)
+		lanes_ok = b.spell_targets(c2, targets)
+	var move_ok: Array = b.move_targets(move_uid) if state == "move" else []
+
+	for ch in dyn.get_children():
+		ch.queue_free()
+
+	for c in CELLS:
+		var cell: MeshInstance3D = cell_nodes[c]
+		var pu := b.unit_at(Battle.P, c)
+		var eu := b.unit_at(Battle.E, c)
+		var hl := Color(0, 0, 0, 0)
+		if (state == "card" or state == "spell") and not pu.is_empty() and pu["uid"] in sacs:
+			hl = HL_SAC
+		elif state == "spell" and c in targets:
+			hl = HL_SEL
+		elif (state == "card" or state == "spell") and c in lanes_ok:
+			hl = HL_OK
+		elif state == "card" and not pu.is_empty() and have < cost:
+			hl = HL_CAND
+		elif state == "move" and not pu.is_empty() and pu["uid"] == move_uid:
+			hl = HL_MOVE
+		elif state == "move" and c in move_ok:
+			hl = Color(HL_MOVE.r, HL_MOVE.g, HL_MOVE.b, 0.35)
+		cell.material_overlay = _hl(hl) if hl.a > 0.0 else null
+		var at := cell.global_position + Vector3(0, 0.02, 0)
+		var lp: Dictionary = pv["lanes"][c] if not pv.is_empty() else {}
+		if b.marks[c]:
+			var mk := _box(dyn, Vector3(0.3, 0.012, 0.3), at, _mat(Color(0.7, 0.05, 0.05)))
+			mk.rotation_degrees.y = 45
+		if b.tiles.has(c):
+			_tile_piece(c, at, not pu.is_empty() or not eu.is_empty())
+		if not eu.is_empty():
+			_unit_piece(eu, at, lp.get("theirs", {}))
+		elif not pu.is_empty():
+			_unit_piece(pu, at, lp.get("mine", {}))
+
+	for l in LANES:
+		var qs := b.queue_for_lane(l)
+		if qs.is_empty():
+			continue
+		var d: Dictionary = Defs.CREATURES[qs[0]["id"]]
+		var qn: MeshInstance3D = queue_nodes[l]
+		var piece := _box(dyn, Vector3(0.5, 0.06, 0.4), qn.global_position + Vector3(0, 0.04, 0), _mat(COL_ENEMY.darkened(0.3)))
+		var lb := _label3d("%s%s\n⚔%d ♥%d" % [d["name"], (" +%d" % (qs.size() - 1)) if qs.size() > 1 else "", d["atk"], d["hp"]], 34, true)
+		lb.position = Vector3(0, 0.25, 0)
+		lb.modulate = Color(1, 0.8, 0.75)
+		piece.add_child(lb)
+
+	_draw_hand()
+	_draw_decks()
+	end_btn.disabled = busy or b.phase != "player"
+	prompt_l.text = _prompt()
+
+func _tile_piece(c: int, at: Vector3, occupied: bool) -> void:
+	var td: Dictionary = battle.tiles[c]
+	var tid: String = td["id"]
+	var col: Color = TILE_COL.get(tid, Color(0.4, 0.4, 0.4))
+	if tid == "candle" and not battle.is_lit_candle(c):
+		col = col.darkened(0.5)
+	var root := Node3D.new()
+	root.position = at
+	dyn.add_child(root)
+	if tid == "pillar":
+		var p := MeshInstance3D.new()
+		var cy := CylinderMesh.new()
+		cy.top_radius = 0.3
+		cy.bottom_radius = 0.36
+		cy.height = 0.9
+		p.mesh = cy
+		p.material_override = _mat(Color(0.32, 0.31, 0.3))
+		p.position = Vector3(0, 0.45, 0)
+		root.add_child(p)
+	elif tid == "candle":
+		var cm := MeshInstance3D.new()
+		var cc := CylinderMesh.new()
+		cc.top_radius = 0.06
+		cc.bottom_radius = 0.07
+		cc.height = 0.35
+		cm.mesh = cc
+		cm.material_override = _mat(Color(0.95, 0.88, 0.7))
+		cm.position = Vector3(0.3 if occupied else 0.0, 0.18, 0.3 if occupied else 0.0)
+		root.add_child(cm)
+		if battle.is_lit_candle(c):
+			var o := OmniLight3D.new()
+			o.light_color = Color(1, 0.6, 0.3)
+			o.light_energy = 0.6
+			o.omni_range = 1.6
+			o.position = cm.position + Vector3(0, 0.35, 0)
+			root.add_child(o)
+	else:
+		_box(root, Vector3(0.84, 0.015, 0.84), Vector3(0, 0.005, 0), _mat(Color(col.r, col.g, col.b, 0.85)))
+	if occupied:
+		return     # the unit label shows the tile name
+	var text: String = TILE_LABEL.get(tid, Defs.tile_def(tid)["name"])
+	if Defs.tile_has_hp(tid):
+		text += "\n♥ %d" % battle.tile_hp(c)
+	if td.has("ttl"):
+		text += "  ·%d" % int(td["ttl"])
+	var lb := _label3d(text, 30, true)
+	lb.position = Vector3(0, 0.6 if tid != "pillar" else 1.1, 0)
+	lb.modulate = Color(1, 0.9, 0.65)
+	root.add_child(lb)
+
+func _unit_piece(u: Dictionary, at: Vector3, strike: Dictionary) -> void:
+	var side: int = u["side"]
+	var root := Node3D.new()
+	root.position = at
+	dyn.add_child(root)
+	var base_col := COL_PLAYER if side == Battle.P else COL_ENEMY
+	_box(root, Vector3(0.78, 0.04, 0.78), Vector3(0, 0.02, 0), _mat(base_col))
+	_art_quad(root, u["id"], "blood_venom" in u["slots"], Vector2(0.7, 0.7), Vector3(0, 0.045, 0))
+	var fig := MeshInstance3D.new()
+	var cap := CapsuleMesh.new()
+	cap.radius = 0.13
+	cap.height = 0.5
+	fig.mesh = cap
+	fig.material_override = _mat(base_col.lightened(0.15))
+	fig.position = Vector3(0, 0.3, -0.22 if side == Battle.P else 0.22)
+	root.add_child(fig)
+	var sup := _v_bonus(u)
+	var atk_t := ("⚔%d+%d" % [u["atk"], sup]) if sup > 0 else ("⚔%d" % u["atk"])
+	var hp_t := ("♥%d/%d" % [u["hp"], u["max_hp"]]) if u["hp"] < u["max_hp"] else ("♥%d" % u["hp"])
+	var lines := ["%s" % Defs.cname(u["id"]), "%s  %s" % [atk_t, hp_t]]
+	var tid := battle.tile_id(u["lane"])
+	var extra := _status_list(u)
+	if tid != "":
+		extra = ("[%s]" % Defs.tile_def(tid)["short"]) + ((" · " + extra) if extra != "" else "")
+	if extra != "":
+		lines.append(extra)
+	if not strike.is_empty():
+		var s := _strike_text(strike, side)
+		if s != "":
+			lines.append(s)
+	var lb := _label3d("\n".join(lines), 34, true)
+	lb.position = Vector3(0, 0.85, 0)
+	lb.modulate = Color(0.8, 0.9, 1.0) if side == Battle.P else Color(1, 0.8, 0.75)
+	root.add_child(lb)
+
+func _draw_hand() -> void:
+	var hand: Array = battle.hand
+	var n := hand.size()
+	if n == 0:
+		return
+	var row: Node3D = room.get_node("Board/Hand/HandSlot_0")
+	var z: float = row.global_position.z
+	var y: float = row.global_position.y
+	var spacing := minf(0.5, 4.4 / float(n))
+	for i in n:
+		var c: Dictionary = hand[i]
+		var cid: int = c["cid"]
+		var x := (float(i) - (n - 1) * 0.5) * spacing
+		var selected := (state == "card" or state == "spell") and sel_cid == cid
+		var hovered := _hover_key == "card:%d" % cid
+		var playable: bool = battle.can_play_card(cid)["ok"]
+		var root := Node3D.new()
+		root.position = Vector3(x, y + (0.18 if selected else (0.08 if hovered else 0.0)) + i * 0.002, z - (0.15 if selected else 0.0))
+		root.rotation_degrees.x = 35.0
+		dyn.add_child(root)
+		var spell := Defs.is_spell(c["id"])
+		var col := C_SPELL if spell else (C_CARD if c["id"] != "acolyte" else C_CARD_TOKEN)
+		if not playable:
+			col = col.darkened(0.45)
+		var card := _box(root, CARD3D, Vector3.ZERO, _mat(col))
+		if selected:
+			card.material_overlay = _hl(HL_SEL)
+		if not spell:
+			_art_quad(root, c["id"], "blood_venom" in c["slots"], Vector2(0.36, 0.26), Vector3(0, 0.012, -0.1))
+		var cs := Defs.card_stats(c)
+		var cost_t := ("♥%d" % cs["hp_cost"]) if cs["hp_cost"] > 0 else ("%d máu" % cs["cost"])
+		var txt := "%s\n%s" % [Defs.cname(c["id"]), cost_t]
+		if not spell:
+			txt += "  ⚔%d ♥%d" % [cs["atk"], cs["hp"]]
+		var lb := _label3d(txt, 30, false)
+		lb.rotation_degrees.x = -90
+		lb.position = Vector3(0, 0.013, 0.17)
+		lb.modulate = Color(1, 0.97, 0.9) if playable else Color(0.75, 0.72, 0.68)
+		lb.outline_size = 10
+		root.add_child(lb)
+		_add_picker(root, Vector3(CARD3D.x, 0.08, CARD3D.z), {"kind": "card", "cid": cid})
+
+func _draw_decks() -> void:
+	var b := battle
+	var can_pick: bool = b.can_draw and b.phase == "player" and not busy
+	var n_all: int = b.deck.size() + b.discard.size()
+	deck_labels["deck"].text = "Bộ bài\n%d%s" % [b.deck.size(), ("\nRÚT" if can_pick and n_all > 0 else "")]
+	deck_labels["acolyte"].text = "Tín Đồ\n%s%s" % ["∞" if b.acolyte_left < 0 else str(b.acolyte_left), ("\nRÚT" if can_pick and b.acolyte_left != 0 else "")]
+	deck_labels["discard"].text = "Bỏ\n%d" % b.discard.size()
+	deck_nodes["deck"].material_overlay = _hl(HL_OK) if can_pick and n_all > 0 else null
+	deck_nodes["acolyte"].material_overlay = _hl(HL_OK) if can_pick and b.acolyte_left != 0 else null
+
+# ------------------------------------------------------------------ events: no per-event 2D animation, refresh after each action
+
+func _apply(events: Array) -> void:
+	for e in events:
+		var t := _describe(e)
+		if t != "":
+			_log(t)
+	_view = {}
+	var was_busy := busy
+	busy = true
+	_refresh()
+	await get_tree().create_timer(0.12).timeout
+	busy = was_busy
+	_refresh()
+	if battle.phase == "over":
+		_battle_over()
+	else:
+		await _resolve_pacts()
+
+# ------------------------------------------------------------------ 3D picking
+
+func _pick(pos: Vector2) -> Dictionary:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return {}
+	var from := cam.project_ray_origin(pos)
+	var q := PhysicsRayQueryParameters3D.create(from, from + cam.project_ray_normal(pos) * 60.0, PICK_LAYER)
+	var hit := cam.get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return {}
+	return (hit["collider"] as Node).get_meta("pick", {})
+
+func _unhandled_input(e: InputEvent) -> void:
+	if battle == null or modal.visible:
+		return
+	if e is InputEventMouseMotion:
+		_on_hover_3d(_pick(e.position))
+		return
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		if busy:
+			return
+		var p := _pick(e.position)
+		match p.get("kind", ""):
+			"cell":
+				click_cell(int(p["cell"]))
+			"card":
+				click_card(int(p["cid"]))
+			"deck":
+				if p["deck"] != "discard":
+					_draw_pick(p["deck"])
+		get_viewport().set_input_as_handled()
+		return
+	super(e)
+
+func _on_hover_3d(p: Dictionary) -> void:
+	var key := ""
+	match p.get("kind", ""):
+		"cell":
+			key = "cell:%d" % p["cell"]
+			_on_cell_hover(int(p["cell"]))
+		"card":
+			key = "card:%d" % p["cid"]
+			_on_card_hover(int(p["cid"]))
+		"queue":
+			key = "queue:%d" % p["lane"]
+			_on_queue_hover(int(p["lane"]))
+		"deck":
+			key = "deck:%s" % p["deck"]
+			if p["deck"] != "discard":
+				_on_pile_hover(p["deck"])
+	if key != _hover_key:
+		var was_card := _hover_key.begins_with("card:") or key.begins_with("card:")
+		_hover_key = key
+		if was_card and not busy:
+			_refresh()
